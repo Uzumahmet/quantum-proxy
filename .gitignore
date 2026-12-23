@@ -1,0 +1,95 @@
+# ============================================================
+#  Quantum Proxy - .gitignore
+# ============================================================
+
+# --- Python önbellek / sanal ortam ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Derleme / paketleme çıktıları ---
+dist/
+build/
+release/
+*.spec
+*.egg-info/
+*.exe
+*.msi
+*.zip
+installer/Output/
+installer/*.iss.bak
+
+# --- Loglar ---
+*.log
+logs/
+
+# --- Ortam değişkenleri / gizli bilgiler ---
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.asc
+*recovery*
+*.secret
+
+# --- Kişisel OpenVPN yapılandırmaları ve ikili dosyalar ---
+*.ovpn
+OpenVPN/
+OpenVPN_default/
+openvpn_bin/
+vpn/
+
+# --- Çalışma zamanında oluşan kişisel veri dosyaları ---
+settings.json
+devices.json
+device_cache.json
+usage.json
+domain_stats.json
+domains.json
+blocked.json
+blocked_meta.json
+blocked_domains.json
+approved.json
+domain_groups.json
+custom_domains.json
+whitelist.json
+adblock.json
+history.json
+scores.json
+winproxy_backup.json
+auth.txt
+helper.json
+helper_token.txt
+installed.flag
+blocklists/
+backups/
+
+# --- Eski (kullanımdan kalkmış) arayüz ---
+# Kaynak kod legacy/ui_eski/ altında arşivlenmiştir; kök dizindeki kopya yok sayılır.
+/ui_eski/
+
+# --- Windows geçici / sistem dosyaları ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.tmp
+*.bak
+~$*
+
+# --- Editör / IDE ---
+.vscode/
+.idea/
+*.swp

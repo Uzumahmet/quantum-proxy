@@ -1,0 +1,379 @@
+/* Quantum Proxy — Açık Tema (Light Mode): Windows 11 buzlu cam estetiği, yüksek kontrastlı sakin yüzeyler */
+
+body[data-theme="light"] {
+  --bg: #E6ECF5;
+  --bg-2: #EEF2F8;
+  --bg-mid: #EEF2F8;
+  --bg-end: #E6ECF5;
+
+  --accent: #4F6BE0;
+  --accent-2: #6E58C9;
+  --ok: #1E8273;
+  --cyan: #1B7A68;
+  --cyan-2: #1E8273;
+  --blue: #2758A8;
+  --blue-2: #4F6BE0;
+  --violet: #6649B8;
+  --violet-2: #7658CC;
+
+  --brand-grad: #4F6BE0;
+  --brand-grad-hover: #3F5BD4;
+  --danger-grad: rgba(196, 62, 92, 0.16);
+
+  --text: #151C2C;
+  --text-2: #4B5670;
+  --text-3: #6C7894;
+
+  --success: #1E8273;
+  --danger: #C2405D;
+  --warning: #B5731B;
+
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-sub: rgba(255, 255, 255, 0.74);
+  --glass-row: rgba(255, 255, 255, 0.72);
+  --glass-row-hover: rgba(240, 245, 255, 0.96);
+  --glass-row-sel: rgba(79, 107, 224, 0.13);
+  --glass-border: rgba(30, 46, 84, 0.10);
+  --glass-border-strong: rgba(30, 46, 84, 0.20);
+
+  background: #E6ECF5;
+  color: var(--text);
+}
+
+body[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(30, 46, 84, 0.20); }
+body[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(79, 107, 224, 0.45); }
+
+body[data-theme="light"] .glass-panel {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 28px rgba(24, 38, 72, 0.08);
+}
+
+/* Kenar çubuğu & menü */
+body[data-theme="light"] .nav-item:hover { background: rgba(30, 46, 84, 0.06); }
+body[data-theme="light"] .nav-item.active {
+  background: rgba(79, 107, 224, 0.12);
+  border-color: rgba(79, 107, 224, 0.26);
+  color: #151C2C;
+}
+body[data-theme="light"] .nav-item.active .ico { color: #3E59CF; }
+body[data-theme="light"] .nav-count { background: rgba(79, 107, 224, 0.14); color: #3650C4; }
+body[data-theme="light"] .nav-count.danger { background: rgba(194, 64, 93, 0.14); color: #B53450; }
+body[data-theme="light"] .addr-card {
+  background: rgba(246, 249, 255, 0.84);
+  border-color: rgba(30, 46, 84, 0.12);
+}
+body[data-theme="light"] .addr-card.is-on {
+  background: rgba(238, 246, 255, 0.90);
+  border-color: rgba(79, 107, 224, 0.26);
+}
+body[data-theme="light"] .addr-val { color: #334EC2; }
+
+/* Üst durum alanı (Hero) */
+body[data-theme="light"] .hero-title,
+body[data-theme="light"][data-state="running"] .hero-title { color: #151C2C; }
+body[data-theme="light"] .hero-sub,
+body[data-theme="light"] .hero .metric-lbl { color: rgba(21, 28, 44, 0.72); }
+body[data-theme="light"] .hero-bottom { border-top-color: rgba(21, 28, 44, 0.10); }
+body[data-theme="light"] .orb-halo {
+  background: radial-gradient(circle, rgba(21, 28, 44, 0.18) 0%, rgba(21, 28, 44, 0.05) 60%, transparent 76%);
+}
+body[data-theme="light"] .orb-core { background: #4B5670; }
+body[data-theme="light"][data-state="running"] .orb-halo {
+  background: radial-gradient(circle, rgba(30, 130, 115, 0.34) 0%, rgba(30, 130, 115, 0.10) 60%, transparent 76%);
+}
+body[data-theme="light"][data-state="running"] .orb-core { background: #1B7A68; }
+
+body[data-theme="light"] .hero .icon-btn-lg,
+body[data-theme="light"] .btn-hero {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(30, 46, 84, 0.15);
+  color: #151C2C;
+}
+body[data-theme="light"] .hero .icon-btn-lg:hover,
+body[data-theme="light"] .btn-hero:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(30, 46, 84, 0.24);
+}
+body[data-theme="light"] .btn-hero.btn-stop,
+body[data-theme="light"] .btn-hero.btn-stop .ico { color: #B83552; }
+body[data-theme="light"] .btn-all-in-one {
+  background: rgba(30, 130, 115, 0.16);
+  border-color: rgba(30, 130, 115, 0.34);
+  color: #145B50;
+}
+body[data-theme="light"] .btn-all-in-one:hover:not(:disabled) {
+  background: rgba(30, 130, 115, 0.24);
+}
+
+body[data-theme="light"] .hero .status-pill {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(30, 46, 84, 0.14);
+  color: #26314A;
+}
+body[data-theme="light"] .hero .status-pill.pill-on,
+body[data-theme="light"] .status-pill.pill-on,
+body[data-theme="light"] .pill-on {
+  background: rgba(30, 130, 115, 0.14);
+  border-color: rgba(30, 130, 115, 0.30);
+  color: #156256;
+}
+body[data-theme="light"] .hero .status-pill.vpn-pill.is-on  { border-color: rgba(102, 73, 184, 0.34); color: #4F369E; }
+body[data-theme="light"] .hero .status-pill.vpn-pill.is-mid { border-color: rgba(181, 115, 27, 0.36); color: #8A540E; }
+body[data-theme="light"] .hero .status-pill.vpn-pill.is-off { border-color: rgba(194, 64, 93, 0.30); color: #A62F4B; }
+
+/* Düğmeler, anahtarlar ve rozetler */
+body[data-theme="light"] .btn-primary {
+  background: #4F6BE0;
+  border-color: rgba(30, 46, 84, 0.12);
+  color: #FFFFFF;
+}
+body[data-theme="light"] .btn-primary:hover:not(:disabled) { background: #3F5BD4; }
+body[data-theme="light"] .btn-glass {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(30, 46, 84, 0.14);
+  color: var(--text);
+}
+body[data-theme="light"] .btn-glass:hover:not(:disabled) {
+  background: rgba(242, 246, 255, 0.96);
+  border-color: rgba(30, 46, 84, 0.24);
+}
+body[data-theme="light"] .btn-danger {
+  background: rgba(194, 64, 93, 0.11);
+  border-color: rgba(194, 64, 93, 0.28);
+  color: #A82D49;
+}
+body[data-theme="light"] .btn-danger:hover:not(:disabled) { background: rgba(194, 64, 93, 0.19); }
+body[data-theme="light"] .btn-warn {
+  background: rgba(181, 115, 27, 0.13);
+  border-color: rgba(181, 115, 27, 0.32);
+  color: #8A520B;
+}
+body[data-theme="light"] .icon-btn {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(30, 46, 84, 0.14);
+  color: var(--text-2);
+}
+body[data-theme="light"] .icon-btn:hover {
+  background: rgba(79, 107, 224, 0.14);
+  color: #3650C4;
+  border-color: rgba(79, 107, 224, 0.30);
+}
+body[data-theme="light"] .badge-cyan { background: rgba(30, 130, 115, 0.13); color: #156458; border-color: rgba(30, 130, 115, 0.28); }
+body[data-theme="light"] .badge-violet { background: rgba(102, 73, 184, 0.13); color: #5438A8; border-color: rgba(102, 73, 184, 0.28); }
+body[data-theme="light"] .badge-warn,
+body[data-theme="light"] .pill-warn { background: rgba(181, 115, 27, 0.13); color: #8A520B; border-color: rgba(181, 115, 27, 0.28); }
+body[data-theme="light"] .badge-danger { background: rgba(194, 64, 93, 0.12); color: #A82D49; border-color: rgba(194, 64, 93, 0.26); }
+body[data-theme="light"] .badge-muted { background: rgba(30, 46, 84, 0.07); color: var(--text-2); border-color: rgba(30, 46, 84, 0.14); }
+body[data-theme="light"] .toggle-track { background: #C2CCDF; border-color: rgba(30, 46, 84, 0.16); }
+body[data-theme="light"] .toggle-input:checked + .toggle-track { background: #4F6BE0; border-color: rgba(45, 70, 180, 0.35); }
+body[data-theme="light"] .seg-tabs { background: rgba(30, 46, 84, 0.07); border-color: rgba(30, 46, 84, 0.12); }
+body[data-theme="light"] .seg-btn.active { background: #4F6BE0; color: #FFFFFF; }
+body[data-theme="light"] .link-btn { color: #3650C4; }
+body[data-theme="light"] .link-btn:hover { color: #243CA8; }
+
+/* Girdiler, tablolar, boş durum, ayrıntı şeridi */
+body[data-theme="light"] .input,
+body[data-theme="light"] .select-input,
+body[data-theme="light"] .search-box input {
+  background: #FFFFFF;
+  border-color: rgba(30, 46, 84, 0.18);
+  color: var(--text);
+}
+body[data-theme="light"] .select-input option { background: #FFFFFF; color: var(--text); }
+body[data-theme="light"] .table-header-row { background: rgba(30, 46, 84, 0.06); color: var(--text-2); }
+body[data-theme="light"] .dev-ico-box { background: rgba(79, 107, 224, 0.11); color: #3650C4; }
+body[data-theme="light"] .detail-strip,
+body[data-theme="light"] .spark-strip,
+body[data-theme="light"] .dom-udp-note {
+  background: rgba(244, 247, 255, 0.85);
+  border-color: rgba(30, 46, 84, 0.11);
+}
+body[data-theme="light"] .spark-nums { color: #156458; }
+body[data-theme="light"] .empty-state {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(30, 46, 84, 0.16);
+}
+body[data-theme="light"] .empty-icon { background: rgba(79, 107, 224, 0.11); color: #3650C4; }
+body[data-theme="light"] .divider { background: rgba(30, 46, 84, 0.10); }
+body[data-theme="light"] .settings-toc { border-right-color: rgba(30, 46, 84, 0.10); }
+body[data-theme="light"] .toc-btn:hover { background: rgba(30, 46, 84, 0.06); }
+body[data-theme="light"] .toc-btn.active { background: rgba(79, 107, 224, 0.13); color: #3650C4; }
+body[data-theme="light"] .set-info-cyan,
+body[data-theme="light"] .copy-kv-v,
+body[data-theme="light"] .fix-code { color: #334EC2; }
+body[data-theme="light"] .leak-item,
+body[data-theme="light"] .copy-kv { background: rgba(244, 247, 254, 0.86); border-color: rgba(30, 46, 84, 0.10); }
+body[data-theme="light"] .fix-box { background: rgba(194, 64, 93, 0.09); border-color: rgba(194, 64, 93, 0.24); }
+body[data-theme="light"] .fix-warn { color: #9C2641; }
+body[data-theme="light"] .shortcut-item kbd { background: #FFFFFF; border-color: rgba(30, 46, 84, 0.18); color: var(--text); }
+
+/* Geçmiş (Veri Kullanımı) 3 katmanlı panel */
+body[data-theme="light"] .usage-kpi-card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(30, 46, 84, 0.10);
+}
+body[data-theme="light"] .usage-kpi-card.is-total {
+  background: linear-gradient(145deg, rgba(79, 107, 224, 0.13) 0%, rgba(255, 255, 255, 0.84) 100%);
+  border-color: rgba(79, 107, 224, 0.28);
+}
+body[data-theme="light"] .usage-kpi-card.is-total .usage-kpi-val { color: #334EC2; }
+body[data-theme="light"] .usage-panel,
+body[data-theme="light"] .usage-chart-card {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(30, 46, 84, 0.11);
+}
+body[data-theme="light"] .usage-panel-head {
+  background: rgba(30, 46, 84, 0.03);
+  border-bottom-color: rgba(30, 46, 84, 0.08);
+}
+body[data-theme="light"] .usage-row:hover { background: rgba(79, 107, 224, 0.07); }
+body[data-theme="light"] .usage-row.selected { background: rgba(79, 107, 224, 0.13); border-color: rgba(79, 107, 224, 0.30); }
+body[data-theme="light"] .usage-dev-ico { background: rgba(79, 107, 224, 0.11); color: #3650C4; }
+body[data-theme="light"] .usage-state-pill.is-online { color: #156256; }
+body[data-theme="light"] .usage-state-pill.is-blocked { color: #A82D49; }
+body[data-theme="light"] .usage-period-chip { background: rgba(79, 107, 224, 0.12); color: #3650C4; }
+body[data-theme="light"] .usage-guide-line { border-top-color: rgba(30, 46, 84, 0.10); }
+body[data-theme="light"] .bar.zero { background: rgba(30, 46, 84, 0.12); }
+
+/* Reklam Engelleyici kalkan sahnesi + pop-up'lar */
+body[data-theme="light"] .ab-stage {
+  background: radial-gradient(65% 80% at 50% 42%, rgba(36, 114, 198, 0.12) 0%, rgba(244, 248, 255, 0.85) 72%);
+}
+body[data-theme="light"] .ab-stage[data-enabled="off"] {
+  background: radial-gradient(65% 80% at 50% 42%, rgba(194, 64, 93, 0.12) 0%, rgba(252, 244, 247, 0.86) 72%);
+}
+body[data-theme="light"] .shield-body { fill: rgba(36, 114, 198, 0.16); stroke: #2468B5; }
+body[data-theme="light"] .shield-check { stroke: #174B87; }
+body[data-theme="light"] .ab-shield-ring {
+  border-color: rgba(36, 114, 198, 0.32);
+  background: radial-gradient(circle, rgba(36, 114, 198, 0.18) 0%, rgba(79, 107, 224, 0.06) 58%, transparent 74%);
+}
+body[data-theme="light"] .ab-switch-pill {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(30, 46, 84, 0.14);
+}
+body[data-theme="light"] .ab-local-ico {
+  background: rgba(30, 130, 115, 0.12);
+  border-color: rgba(30, 130, 115, 0.28);
+  color: #156256;
+}
+body[data-theme="light"] .ab-pop {
+  background: rgba(255, 246, 248, 0.94);
+  border-color: rgba(194, 64, 93, 0.34);
+  box-shadow: 0 8px 18px rgba(130, 35, 58, 0.12);
+}
+body[data-theme="light"] .pop-bar { background: rgba(194, 64, 93, 0.14); border-bottom-color: rgba(194, 64, 93, 0.16); }
+body[data-theme="light"] .pop-bar em { color: #A82D49; }
+body[data-theme="light"] .pop-line { background: rgba(194, 64, 93, 0.18); }
+body[data-theme="light"] .ab-safe-note { background: rgba(30, 130, 115, 0.10); border-color: rgba(30, 130, 115, 0.24); color: #155B50; }
+body[data-theme="light"] .ab-mini-switch { background: rgba(255, 255, 255, 0.80); }
+body[data-theme="light"] .prov-err { color: #A82D49; }
+
+/* Alan Adları canlı çekmece & çipler */
+body[data-theme="light"] .dom-detay-box { background: rgba(240, 245, 255, 0.78); }
+body[data-theme="light"] .dom-sub-row { border-bottom-color: rgba(30, 46, 84, 0.08); }
+body[data-theme="light"] .dom-chip { background: rgba(79, 107, 224, 0.11); border-color: rgba(79, 107, 224, 0.26); }
+body[data-theme="light"] .btn-wl-quick { background: rgba(255, 255, 255, 0.82); border-color: rgba(30, 46, 84, 0.14); }
+
+/* VPN Harita Sayfası (Açık Tema uyumlu katmansız harita) */
+body[data-theme="light"] .vpn-full-page.is-connected {
+  background: radial-gradient(ellipse 85% 58% at 50% 0%, rgba(118, 88, 204, 0.16) 0%, rgba(236, 241, 252, 0.14) 60%, transparent 100%);
+}
+body[data-theme="light"] .map-countries path {
+  fill: rgba(162, 178, 212, 0.42);
+  stroke: rgba(66, 84, 128, 0.24);
+}
+body[data-theme="light"] .map-countries path.poly-turkey-home {
+  fill: rgba(110, 132, 218, 0.34);
+  stroke: rgba(79, 107, 224, 0.50);
+}
+body[data-theme="light"] .map-countries path.is-active {
+  fill: rgba(118, 88, 204, 0.36);
+  stroke: rgba(102, 73, 184, 0.74);
+}
+body[data-theme="light"] .map-bg-dots .bg-dot { fill: rgba(66, 84, 128, 0.34); }
+body[data-theme="light"] .map-home-node .home-ring { fill: #FFFFFF; stroke: #4F6BE0; }
+body[data-theme="light"] .map-home-node .home-core { fill: #4F6BE0; }
+body[data-theme="light"] .map-home-node text { fill: #2B429E; stroke: rgba(255, 255, 255, 0.92); }
+body[data-theme="light"] .map-node .node-ring { fill: #FFFFFF; stroke: rgba(74, 92, 138, 0.65); }
+body[data-theme="light"] .map-node .node-core { fill: #4B5670; }
+body[data-theme="light"] .map-node text { fill: #1D2740; stroke: rgba(255, 255, 255, 0.92); }
+body[data-theme="light"] .map-node.is-active .node-ring { fill: #FFFFFF; stroke: #6649B8; }
+body[data-theme="light"] .map-node.is-active .node-core { fill: #6649B8; }
+body[data-theme="light"] .map-node.is-active text { fill: #452994; stroke: rgba(255, 255, 255, 0.95); }
+body[data-theme="light"] .map-tool-btn {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(30, 46, 84, 0.16);
+  color: var(--text);
+}
+body[data-theme="light"] .map-tool-btn:hover { background: #FFFFFF; border-color: rgba(79, 107, 224, 0.45); }
+body[data-theme="light"] .vpn-top-overlay {
+  background: linear-gradient(180deg, rgba(246, 249, 255, 0.88) 0%, rgba(246, 249, 255, 0.48) 65%, transparent 100%);
+}
+body[data-theme="light"] .vpn-bottom-strip {
+  background: linear-gradient(0deg, rgba(244, 248, 255, 0.92) 0%, rgba(244, 248, 255, 0.64) 62%, transparent 100%);
+}
+body[data-theme="light"] .vpn-err-banner { background: rgba(194, 64, 93, 0.12); color: #9C2641; }
+body[data-theme="light"] .vpn-warn-banner { background: rgba(181, 115, 27, 0.13); color: #8A520B; }
+body[data-theme="light"] .vpn-reason { color: #156256; }
+body[data-theme="light"] .vpn-ip-val.has-ip { color: #3650C4; }
+body[data-theme="light"] .vpn-guide-box { background: rgba(79, 107, 224, 0.08); border-color: rgba(79, 107, 224, 0.24); }
+body[data-theme="light"] .vpn-guide-head { color: #2A43A8; }
+body[data-theme="light"] .vpn-guide-steps code { background: rgba(30, 46, 84, 0.08); color: #2D47B5; }
+body[data-theme="light"] .vpn-check-chip { background: rgba(255, 255, 255, 0.78); }
+body[data-theme="light"] .vpn-check-chip.is-ok { color: #156256; }
+body[data-theme="light"] .vpn-check-chip.is-warn { color: #8A520B; }
+body[data-theme="light"] .vpn-check-chip.is-miss { color: #A82D49; }
+
+/* Hız Testi açık tema */
+body[data-theme="light"] .st-gauge-track { stroke: rgba(30, 46, 84, 0.12); }
+body[data-theme="light"] .st-tick-lbl { fill: #5E6B88; }
+body[data-theme="light"] .st-metric-card,
+body[data-theme="light"] .st-gauge-card,
+body[data-theme="light"] .st-chart-card,
+body[data-theme="light"] .st-history-card {
+  background: rgba(255, 255, 255, 0.76);
+  border-color: rgba(30, 46, 84, 0.11);
+}
+body[data-theme="light"] .st-prog-track { background: rgba(30, 46, 84, 0.10); }
+body[data-theme="light"] .st-hist-row { background: rgba(244, 248, 255, 0.80); border-color: rgba(30, 46, 84, 0.09); }
+body[data-theme="light"] .st-hist-row:hover { background: rgba(232, 240, 255, 0.92); }
+body[data-theme="light"] .st-val-dl { color: #166B96; }
+body[data-theme="light"] .st-val-ul { color: #5E42B8; }
+
+/* Modallar, Tooltip, Sağ Tık Menüsü, Toast, Splash */
+body[data-theme="light"] .modal-backdrop { background: rgba(24, 34, 58, 0.34); }
+body[data-theme="light"] .modal-card {
+  background: rgba(250, 252, 255, 0.96);
+  border-color: rgba(30, 46, 84, 0.16);
+}
+body[data-theme="light"] .modal-head { border-bottom-color: rgba(30, 46, 84, 0.10); }
+body[data-theme="light"] .modal-foot { border-top-color: rgba(30, 46, 84, 0.10); }
+body[data-theme="light"] .addr-box { background: rgba(240, 245, 255, 0.85); }
+body[data-theme="light"] .help-step-ico { background: rgba(79, 107, 224, 0.12); color: #3650C4; }
+body[data-theme="light"] .help-tab-text { background: rgba(240, 245, 255, 0.80); }
+body[data-theme="light"] .diag-next { background: rgba(181, 115, 27, 0.12); color: #8A520B; }
+body[data-theme="light"] .tip-icon::after {
+  background: #FFFFFF;
+  border-color: rgba(30, 46, 84, 0.18);
+  color: var(--text);
+  box-shadow: 0 10px 24px rgba(24, 38, 72, 0.14);
+}
+body[data-theme="light"] .ctx-menu {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(30, 46, 84, 0.16);
+  box-shadow: 0 14px 32px rgba(24, 38, 72, 0.16);
+}
+body[data-theme="light"] .ctx-item:hover { background: rgba(79, 107, 224, 0.11); color: #3650C4; }
+body[data-theme="light"] .toast {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(30, 46, 84, 0.14);
+  box-shadow: 0 12px 28px rgba(24, 38, 72, 0.16);
+  color: var(--text);
+}
+body[data-theme="light"] .toast-undo { background: rgba(79, 107, 224, 0.12); color: #3650C4; }
+body[data-theme="light"] .splash {
+  background: linear-gradient(180deg, rgba(238, 242, 248, 0) 0, rgba(238, 242, 248, 0.86) 260px, rgba(230, 236, 245, 0.94) 100%);
+}
+body[data-theme="light"] .splash-title { color: #151C2C; }
+body[data-theme="light"] .splash-status { color: #4B5670; }
+body[data-theme="light"] .vpn-progress-track { background: rgba(30, 46, 84, 0.12); }

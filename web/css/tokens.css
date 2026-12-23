@@ -1,0 +1,111 @@
+/* Quantum Proxy — sakin, mat renk değişkenleri. Üst renk sekme ve duruma göre 550 ms'de geçişle değişir. */
+@property --ust-renk   { syntax: "<color>"; inherits: true; initial-value: #7A3041; }
+@property --ust-renk-2 { syntax: "<color>"; inherits: true; initial-value: #5A2A38; }
+@property --bg-mid     { syntax: "<color>"; inherits: true; initial-value: #141A28; }
+@property --bg-end     { syntax: "<color>"; inherits: true; initial-value: #0D111B; }
+
+:root {
+  --bg: #0D111B;
+  --bg-2: #141A28;
+  --bg-mid: #141A28;
+  --bg-end: #0D111B;
+
+  --accent: #6E86E8;          /* mat mavi-mor vurgu (logodan) */
+  --accent-2: #8A7BD6;
+  --ok: #5BAE9F;              /* mat yeşil-turkuaz (başarı) */
+  --cyan: #8FC4BA;            /* eski adıyla kullanılan yumuşak turkuaz metin */
+  --cyan-2: #5BAE9F;
+  --blue: #3C5CA8;
+  --blue-2: #6E86E8;
+  --violet: #7A6CC0;
+  --violet-2: #8A7BD6;
+  --deep: #292564;
+
+  --brand-grad: #6E86E8;
+  --brand-grad-hover: #7D93EE;
+  --danger-grad: rgba(208, 104, 126, 0.22);
+
+  --text: #E4E8F2;
+  --text-2: #A9B2C8;
+  --text-3: #7B849C;
+
+  --success: #5BAE9F;
+  --danger: #D0687E;
+  --warning: #D9A25E;
+
+  --glass-bg: rgba(22, 28, 44, 0.62);
+  --glass-sub: rgba(18, 23, 38, 0.60);
+  --glass-row: rgba(26, 33, 52, 0.60);
+  --glass-row-hover: rgba(36, 45, 70, 0.72);
+  --glass-row-sel: rgba(46, 60, 98, 0.70);
+  --glass-border: rgba(170, 185, 225, 0.09);
+  --glass-border-strong: rgba(170, 185, 225, 0.18);
+
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-btn: 10px;
+  --radius-input: 10px;
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+}
+
+/* Sekme + durum rengi: değişkenler 550 ms geçişle akar */
+body {
+  transition: --ust-renk 550ms ease, --ust-renk-2 550ms ease, --bg-mid 320ms ease, --bg-end 320ms ease, color 220ms ease;
+}
+body[data-state="stopped"] { --ust-renk: #7A3041; --ust-renk-2: #5A2A38; }
+body[data-state="running"] { --ust-renk: #246A67; --ust-renk-2: #29526D; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0D111B;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.mono { font-family: var(--font-mono); }
+.mono-sm { font-family: var(--font-mono); font-size: 13px; }
+.muted { color: var(--text-2); font-size: 13.5px; margin: 0; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.align-r { text-align: right; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.mt-10 { margin-top: 12px; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Sabit dikey gradyan: en üst piksel = --ust-renk (başlık çubuğuyla birebir), ~330 px'te zemine erir */
+.bg-grad {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    var(--ust-renk) 0px,
+    var(--ust-renk-2) 150px,
+    var(--bg-mid) 330px,
+    var(--bg-end) 100%);
+}
+.aurora-bg { display: none; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(170, 185, 225, 0.18); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(110, 134, 232, 0.45); }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo, .orb-halo, .live-dot { animation: none !important; }
+  *, *::before, *::after { transition-duration: 1ms !important; }
+}

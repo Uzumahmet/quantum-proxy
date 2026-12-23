@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+  <title>Quantum Proxy</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/theme2.css">
+  <link rel="stylesheet" href="css/light.css">
+</head>
+<body data-state="stopped" data-theme="dark">
+  <!-- Yerel SVG ikon sprite tutucu (JS açılışta web/assets/icons.svg'den doldurur) -->
+  <div id="svg-sprite" class="sr-only" aria-hidden="true"></div>
+
+  <!-- Sabit dikey gradyan (üst renk duruma bağlı, başlık çubuğuyla dikişsiz) -->
+  <div class="bg-grad" aria-hidden="true"></div>
+
+  <!-- Yükleme Ekranı (Splash): dönen halka, nefes alan logo ve açılışta sağa-sola çekilen buğu -->
+  <div id="splash" class="splash" role="status" aria-live="polite">
+    <div class="splash-mist mist-left" aria-hidden="true"></div>
+    <div class="splash-mist mist-right" aria-hidden="true"></div>
+    <div class="splash-center">
+      <div class="splash-ring-wrap">
+        <div class="splash-orbit orbit-2" aria-hidden="true">
+          <span class="orbit-dot dot-a"></span>
+          <span class="orbit-dot dot-b"></span>
+        </div>
+        <div class="splash-orbit orbit-1" aria-hidden="true">
+          <span class="orbit-dot dot-c"></span>
+          <span class="orbit-dot dot-d"></span>
+        </div>
+        <div class="splash-ring" aria-hidden="true"></div>
+        <img class="splash-logo" src="assets/proxy_logo.png" alt="Quantum Proxy logosu" width="136" height="136">
+      </div>
+      <h1 class="splash-title">Quantum Proxy</h1>
+      <p id="splash-status" class="splash-status">Başlatılıyor...</p>
+      <div id="splash-err-box" class="splash-err hidden">
+        <p id="splash-err-msg"></p>
+        <button id="btn-splash-force" class="btn btn-glass btn-sm" type="button">Yine de aç</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ana Uygulama İskeleti (splash sırasında blur(24px), açılışta 900ms'de netleşir) -->
+  <div id="app-shell" class="app-shell is-blurred">
+    <!-- Opsiyonel özel başlık çubuğu (yalnızca frameless modda açılır) -->
+    <header id="custom-titlebar" class="titlebar pywebview-drag-region hidden">
+      <div class="titlebar-brand">
+        <img src="assets/proxy_logo.png" alt="" width="18" height="18">
+        <span>Quantum Proxy</span>
+      </div>
+      <div class="titlebar-controls">
+        <button id="tb-min" class="tb-btn" type="button" aria-label="Küçült"><svg class="ico"><use href="#i-minus"></use></svg></button>
+        <button id="tb-max" class="tb-btn" type="button" aria-label="Büyüt"><svg class="ico"><use href="#i-square"></use></svg></button>
+        <button id="tb-close" class="tb-btn tb-close" type="button" aria-label="Kapat"><svg class="ico"><use href="#i-x"></use></svg></button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- SOL KENAR ÇUBUĞU -->
+      <aside class="sidebar glass-panel" aria-label="Ana menü">
+        <nav class="nav-list" id="sidebar-nav" role="tablist" aria-orientation="vertical">
+          <div id="nav-indicator" class="nav-indicator" aria-hidden="true"></div>
+          <button class="nav-item active" data-page="devices" role="tab" aria-selected="true" type="button">
+            <svg class="ico"><use href="#i-devices"></use></svg>
+            <span>Cihazlar</span>
+            <span id="nav-badge-devices" class="nav-count hidden">0</span>
+          </button>
+          <button class="nav-item" data-page="vpn" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-lock"></use></svg>
+            <span>VPN</span>
+            <span id="nav-vpn-dot" class="vpn-dot is-off" aria-hidden="true"></span>
+          </button>
+          <button class="nav-item" data-page="adblock" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-adblock"></use></svg>
+            <span>Reklam Engelleyici</span>
+          </button>
+          <button class="nav-item" data-page="domains" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-domains"></use></svg>
+            <span>Alan Adları</span>
+          </button>
+          <button class="nav-item" data-page="blocked" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-blocked"></use></svg>
+            <span>Engelli IP'ler</span>
+            <span id="nav-badge-blocked" class="nav-count danger hidden">0</span>
+          </button>
+          <button class="nav-item" data-page="history" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-history"></use></svg>
+            <span>Geçmiş</span>
+          </button>
+          <button class="nav-item" data-page="speedtest" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-gauge"></use></svg>
+            <span>Hız Testi</span>
+          </button>
+          <button class="nav-item" data-page="settings" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-settings"></use></svg>
+            <span>Ayarlar</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+
+        <!-- Sol Alt Kart: Cihaza girilecek adres -->
+        <section id="addr-card" class="addr-card" aria-label="Cihaza girilecek adres">
+          <div class="addr-head">
+            <span class="addr-title">Cihaza girilecek adres</span>
+            <button id="btn-info-side" class="icon-btn" type="button" title="Kurulum rehberi ve tanılama" aria-label="Kurulum rehberi">
+              <svg class="ico"><use href="#i-info"></use></svg>
+            </button>
+          </div>
+          <div class="addr-rows">
+            <div class="addr-row">
+              <span class="addr-lbl">Adres</span>
+              <span id="addr-host" class="mono addr-val">Kontrol ediliyor...</span>
+            </div>
+            <div class="addr-row">
+              <span class="addr-lbl">Port</span>
+              <span id="addr-port" class="mono addr-val">3128</span>
+            </div>
+          </div>
+          <button id="btn-copy-addr" class="btn btn-glass btn-full" type="button">
+            <svg class="ico"><use href="#i-copy"></use></svg>
+            <span>Kopyala</span>
+          </button>
+        </section>
+      </aside>
+
+      <!-- SAĞ ANA İÇERİK -->
+      <main class="main-col">
+        <!-- ÜST DURUM ALANI (başlık çubuğu ve gradyanla doğrudan birleşik, kutu yok) -->
+        <section class="hero" aria-label="Proxy durumu">
+          <div class="hero-top">
+            <div class="hero-status-group">
+              <div class="status-orb" id="status-orb" aria-hidden="true">
+                <div class="orb-halo"></div>
+                <div class="orb-core"></div>
+              </div>
+              <div class="hero-status-text">
+                <h2 id="hero-status-title" class="hero-title">Durdu</h2>
+                <p id="hero-uptime" class="hero-sub">Proxy kapalı</p>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button id="btn-start-all" class="btn btn-glass btn-hero btn-all-in-one" type="button" title="Proxy ve VPN'i tek tıkla birlikte başlat (Ctrl+Shift+V)">
+                <svg class="ico"><use href="#i-lock"></use></svg>
+                <span>VPN + Proxy</span>
+              </button>
+              <button id="btn-toggle-proxy" class="btn btn-glass btn-hero" type="button" title="Proxy başlat veya durdur (Ctrl+Shift+S)">
+                <svg class="ico"><use href="#i-play"></use></svg>
+                <span id="btn-toggle-label">Başlat</span>
+              </button>
+              <button id="btn-toggle-theme" class="icon-btn icon-btn-lg" type="button" title="Açık / Koyu tema değiştir" aria-label="Tema değiştir">
+                <svg class="ico"><use id="theme-toggle-ico" href="#i-sun"></use></svg>
+              </button>
+              <button id="btn-info-top" class="icon-btn icon-btn-lg" type="button" title="Kurulum rehberi ve bağlantı tanılama (F1)" aria-label="Bilgi ve tanılama">
+                <svg class="ico"><use href="#i-info"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-bottom">
+            <div class="hero-metrics">
+              <div class="metric-item">
+                <span class="metric-lbl">Anlık hız</span>
+                <span id="hero-speed" class="metric-val">0.00 <small>Mbps</small></span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-lbl">Toplam veri</span>
+                <span id="hero-data" class="metric-val">0 B</span>
+              </div>
+            </div>
+
+            <div class="hero-badges">
+              <button id="vpn-pill" class="status-pill vpn-pill is-off" type="button" title="OpenVPN durumunu aç">
+                <span id="vpn-pill-dot" class="vpn-dot is-off" aria-hidden="true"></span>
+                <span id="vpn-pill-text">VPN: Kesildi</span>
+              </button>
+              <div id="hotspot-pill" class="status-pill pill-warn">
+                <svg class="ico"><use href="#i-wifi"></use></svg>
+                <span id="hotspot-text">Mobil erişim noktası: Kontrol ediliyor...</span>
+              </div>
+              <button id="btn-open-hotspot" class="btn btn-warn btn-sm hidden" type="button">
+                <svg class="ico"><use href="#i-external"></use></svg>
+                <span>Aç</span>
+              </button>
+              <button id="btn-dikkat" class="btn btn-warn btn-sm hidden" type="button" title="TTL veya IPv6 sızıntı uyarısı — incelemek için tıklayın">
+                <svg class="ico"><use href="#i-alert"></use></svg>
+                <span>Dikkat</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SAYFA KONTEYNERİ -->
+        <section class="page-stage glass-panel" id="page-stage">
+          <!-- 1. CİHAZLAR SAYFASI -->
+          <div id="page-devices" class="page active" role="tabpanel">
+            <div class="page-head">
+              <div class="page-head-left">
+                <h3 class="page-title">Bağlı Cihazlar</h3>
+                <span id="devices-count-pill" class="badge badge-cyan">0 cihaz</span>
+              </div>
+              <div class="action-bar" id="devices-actions">
+                <button id="dev-act-approve" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-check"></use></svg><span>İzin Ver</span></button>
+                <button id="dev-act-block" class="btn btn-danger btn-sm" type="button" disabled><svg class="ico"><use href="#i-blocked"></use></svg><span>Engelle</span></button>
+                <button id="dev-act-unblock" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-check"></use></svg><span>Engeli Kaldır</span></button>
+                <button id="dev-act-limit" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-gauge"></use></svg><span>Hız</span></button>
+                <button id="dev-act-quota" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-activity"></use></svg><span>Kota</span></button>
+                <button id="dev-act-pause" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-pause"></use></svg><span>Duraklat</span></button>
+                <button id="dev-act-rename" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-edit"></use></svg><span>Ad</span></button>
+              </div>
+            </div>
+
+            <!-- Canlı Son 60 sn Hız Sparkline Şeridi (seçili cihaz veya tüm cihazlar) -->
+            <div id="dev-spark-strip" class="spark-strip" aria-label="Canlı hız grafiği">
+              <div class="spark-meta">
+                <span class="spark-title" id="dev-spark-title">Son 60 sn hız • Tüm cihazlar</span>
+                <span class="spark-nums mono-sm" id="dev-spark-nums">0.00 Mbps</span>
+              </div>
+              <svg id="dev-spark-svg" class="spark-svg" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="spark-fill-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#5BAE9F" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#6E86E8" stop-opacity="0.02"/>
+                  </linearGradient>
+                </defs>
+                <path id="dev-spark-area" fill="url(#spark-fill-grad)" d=""></path>
+                <path id="dev-spark-line" fill="none" stroke="#7EC4B7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d=""></path>
+              </svg>
+            </div>
+
+            <div class="table-header-row devices-grid" id="devices-col-hdr">
+              <span>Cihaz</span>
+              <span>Durum</span>
+              <span class="align-r">Bağlantı</span>
+              <span class="align-r">Anlık Hız</span>
+              <span class="align-r">Toplam Veri</span>
+            </div>
+
+            <div id="devices-list" class="scroll-list"></div>
+
+            <div id="devices-empty" class="empty-state hidden">
+              <div class="empty-icon"><svg class="ico"><use href="#i-devices"></use></svg></div>
+              <h4>Henüz cihaz yok</h4>
+              <p>Cihazın Wi-Fi'sini bu bilgisayarın hotspot'una bağla ve soldaki adresi cihazın proxy ayarına gir. Adım adım anlatım için bilgi simgesine tıkla.</p>
+              <div class="empty-actions">
+                <button id="btn-empty-diag" class="btn btn-primary" type="button"><svg class="ico"><use href="#i-activity"></use></svg><span>Bağlantı Tanılama</span></button>
+                <button id="btn-empty-info" class="btn btn-glass" type="button"><svg class="ico"><use href="#i-info"></use></svg><span>Kurulum Rehberi</span></button>
+              </div>
+            </div>
+
+            <div id="device-detail-bar" class="detail-strip">
+              <span id="device-detail-text" class="detail-info">Ayrıntı, reklam muafiyeti veya sağ tık eylemleri için bir cihaz seçin.</span>
+              <label id="device-exempt-wrap" class="inline-switch hidden">
+                <span>Bu cihaz için reklam engelleyiciyi kapat</span>
+                <input id="device-exempt-toggle" type="checkbox" class="toggle-input">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 1.5 VPN SAYFASI (Katmansız sürüklenebilir Avrupa + Türkiye haritası, duruma duyarlı düğmeler, Konum & IP özeti) -->
+          <div id="page-vpn" class="page vpn-full-page" role="tabpanel">
+            <!-- Sürüklenebilir ve yakınlaştırılabilir yüksek detaylı Web Mercator Avrupa + Türkiye haritası -->
+            <div id="vpn-map-bg" class="vpn-map-bg">
+              <svg id="vpn-europe-map" viewBox="-10 -35 1480 1070" preserveAspectRatio="xMidYMid slice" aria-label="Avrupa ve Türkiye sunucu haritası">
+                <defs>
+                  <radialGradient id="vpn-active-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#3FE3C2" stop-opacity="0.80"/>
+                    <stop offset="45%" stop-color="#2AB89F" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#2AB89F" stop-opacity="0"/>
+                  </radialGradient>
+                  <radialGradient id="vpn-home-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#8AA2FF" stop-opacity="0.58"/>
+                    <stop offset="55%" stop-color="#6E86E8" stop-opacity="0.20"/>
+                    <stop offset="100%" stop-color="#6E86E8" stop-opacity="0"/>
+                  </radialGradient>
+                  <radialGradient id="vpn-node-soft" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#D2DFFA" stop-opacity="0.26"/>
+                    <stop offset="100%" stop-color="#D2DFFA" stop-opacity="0"/>
+                  </radialGradient>
+                  <linearGradient id="vpn-arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#7B93F2" stop-opacity="0.78"/>
+                    <stop offset="100%" stop-color="#3FE3C2" stop-opacity="0.96"/>
+                  </linearGradient>
+                </defs>
+                <g class="map-countries">
+                  <path d="M37.6,478.6 L41.7,448.0 L54.3,427.3 L39.7,406.2 L48.0,388.4 L75.1,377.7 L79.3,355.9 L100.2,352.2 L123.1,359.5 L135.7,384.9 L123.1,402.7 L125.2,423.8 L121.0,461.7 L96.0,468.5 L73.0,482.0 L50.1,485.4 Z"/>
+                  <path d="M133.6,531.6 L154.4,525.1 L177.4,515.2 L208.7,515.2 L244.2,508.6 L279.7,498.7 L277.6,485.4 L263.0,482.0 L285.9,454.9 L281.7,437.7 L258.8,437.7 L252.5,413.3 L233.7,381.3 L221.2,363.2 L208.7,333.8 L185.7,326.3 L198.3,303.8 L212.9,265.4 L183.7,261.5 L185.7,225.9 L146.1,225.9 L129.4,273.1 L133.6,311.3 L146.1,344.9 L148.2,370.5 L177.4,381.3 L185.7,420.3 L152.3,423.8 L164.9,454.9 L141.9,471.9 L179.5,488.7 L160.7,498.7 L144.0,515.2 Z"/>
+                  <path d="M64.7,911.1 L66.8,884.8 L54.3,866.2 L60.5,836.6 L68.9,800.9 L64.7,778.6 L79.3,773.0 L108.5,781.4 L106.4,822.9 L96.0,858.2 L96.0,905.9 Z"/>
+                  <path d="M64.7,778.6 L56.3,747.5 L87.7,727.4 L137.7,730.3 L177.4,736.0 L212.9,736.0 L263.0,756.0 L317.2,764.5 L296.3,792.6 L267.1,811.9 L244.2,844.7 L252.5,866.2 L233.7,895.4 L204.5,916.4 L158.6,919.0 L133.6,937.1 L116.9,921.6 L96.0,905.9 L96.0,858.2 L106.4,822.9 L108.5,781.4 L79.3,773.0 Z"/>
+                  <path d="M212.9,736.0 L221.2,701.2 L225.4,665.7 L204.5,623.2 L152.3,595.4 L156.5,579.7 L208.7,576.5 L212.9,544.6 L252.5,551.0 L283.8,508.6 L302.6,498.7 L317.2,511.9 L338.1,534.8 L371.5,551.0 L384.0,551.0 L421.6,567.0 L409.0,610.9 L396.5,614.0 L375.7,647.6 L392.3,662.7 L390.3,692.4 L407.0,724.5 L377.7,744.6 L346.4,736.0 L315.1,744.6 L317.2,764.5 L263.0,756.0 Z"/>
+                  <path d="M429.9,775.8 L446.6,750.3 L448.7,792.6 L434.1,789.8 Z"/>
+                  <path d="M302.6,498.7 L321.4,488.7 L340.2,488.7 L356.9,488.7 L371.5,498.7 L377.7,511.9 L377.7,528.3 L371.5,551.0 L338.1,534.8 L317.2,511.9 Z"/>
+                  <path d="M371.5,551.0 L377.7,528.3 L386.1,541.3 L384.0,551.0 Z"/>
+                  <path id="map-poly-Hollanda" d="M321.4,488.7 L331.8,471.9 L346.4,451.5 L350.6,434.2 L363.1,423.8 L379.8,420.3 L400.7,427.3 L398.6,451.5 L392.3,468.5 L375.7,475.3 L377.7,511.9 L371.5,498.7 L356.9,488.7 L340.2,488.7 Z"/>
+                  <path d="M377.7,511.9 L375.7,475.3 L392.3,468.5 L398.6,451.5 L400.7,427.3 L413.2,409.7 L429.9,402.7 L429.9,366.8 L455.0,370.5 L461.2,384.9 L482.1,395.6 L511.3,384.9 L538.4,395.6 L546.8,402.7 L551.0,434.2 L557.2,475.3 L559.3,505.3 L532.2,515.2 L505.0,528.3 L523.8,560.6 L538.4,573.3 L519.7,598.5 L521.7,614.0 L490.4,617.1 L452.9,614.0 L427.8,607.8 L409.0,610.9 L421.6,567.0 L384.0,551.0 L386.1,541.3 L377.7,528.3 Z"/>
+                  <path d="M429.9,366.8 L419.5,333.8 L421.6,296.2 L442.4,280.8 L471.7,261.5 L469.6,296.2 L477.9,318.9 L459.1,344.9 L455.0,370.5 Z"/>
+                  <path d="M482.1,355.9 L492.5,326.3 L513.4,337.5 L507.1,363.2 Z"/>
+                  <path id="map-poly-Norveç" d="M359.0,209.7 L352.7,156.0 L350.6,100.2 L367.3,60.1 L400.7,28.1 L442.4,0.0 L475.8,-48.1 L513.4,-82.9 L546.8,-33.5 L521.7,18.8 L503.0,69.1 L507.1,126.2 L492.5,176.9 L488.3,209.7 L469.6,205.7 L442.4,229.9 L413.2,249.7 L379.8,237.8 Z"/>
+                  <path d="M488.3,209.7 L492.5,176.9 L507.1,126.2 L503.0,69.1 L521.7,18.8 L546.8,-33.5 L626.1,-82.9 L701.2,-67.9 L695.0,-19.0 L655.3,23.4 L621.9,73.6 L609.4,134.8 L642.8,164.4 L638.6,201.6 L601.0,241.8 L596.9,288.5 L580.2,322.6 L546.8,348.6 L521.7,348.6 L511.3,307.6 L496.7,261.5 Z"/>
+                  <path d="M701.2,-67.9 L780.5,-82.9 L866.1,-58.0 L887.0,18.8 L899.5,73.6 L868.2,117.6 L830.6,147.6 L770.1,164.4 L720.0,164.4 L692.9,139.1 L697.0,78.0 L705.4,18.8 L751.3,-19.0 L774.3,-58.0 Z"/>
+                  <path id="map-poly-İsviçre" d="M375.7,647.6 L390.3,629.4 L396.5,614.0 L409.0,610.9 L427.8,607.8 L452.9,614.0 L469.6,632.4 L459.1,653.7 L438.3,665.7 L413.2,662.7 L392.3,662.7 Z"/>
+                  <path d="M452.9,614.0 L490.4,617.1 L521.7,614.0 L519.7,598.5 L538.4,573.3 L567.7,567.0 L603.1,576.5 L607.3,601.6 L594.8,629.4 L586.4,635.5 L559.3,644.6 L536.3,644.6 L505.0,635.5 L469.6,632.4 Z"/>
+                  <path d="M392.3,662.7 L413.2,662.7 L438.3,665.7 L459.1,653.7 L469.6,632.4 L505.0,635.5 L536.3,644.6 L538.4,671.7 L517.6,671.7 L507.1,689.5 L515.5,718.7 L540.5,747.5 L567.7,775.8 L588.5,778.6 L601.0,800.9 L634.4,825.7 L630.3,836.6 L609.4,820.2 L594.8,839.3 L607.3,858.2 L586.4,887.5 L576.0,882.2 L580.2,852.8 L563.5,825.7 L542.6,806.4 L507.1,781.4 L475.8,753.2 L463.3,724.5 L440.3,707.1 L417.4,718.7 L407.0,724.5 L390.3,692.4 Z"/>
+                  <path d="M509.2,887.5 L538.4,882.2 L576.0,879.5 L565.6,919.0 L534.3,905.9 Z"/>
+                  <path d="M421.6,806.4 L450.8,800.9 L452.9,852.8 L425.7,858.2 Z"/>
+                  <path id="map-poly-Polonya" d="M546.8,402.7 L580.2,392.0 L615.7,370.5 L642.8,381.3 L663.7,384.9 L726.3,388.4 L740.9,406.2 L749.2,454.9 L751.3,495.4 L728.3,538.1 L720.0,563.8 L672.0,554.2 L642.8,547.8 L617.7,528.3 L590.6,518.5 L559.3,505.3 L557.2,475.3 L551.0,434.2 Z"/>
+                  <path d="M505.0,528.3 L532.2,515.2 L559.3,505.3 L590.6,518.5 L617.7,528.3 L642.8,547.8 L634.4,560.6 L605.2,576.5 L567.7,567.0 L538.4,573.3 L523.8,560.6 Z"/>
+                  <path d="M605.2,576.5 L634.4,560.6 L642.8,547.8 L672.0,554.2 L720.0,563.8 L713.7,586.0 L680.3,582.8 L647.0,598.5 L619.8,604.7 L607.3,601.6 Z"/>
+                  <path d="M586.4,635.5 L594.8,629.4 L607.3,601.6 L619.8,604.7 L647.0,598.5 L680.3,582.8 L713.7,586.0 L726.3,598.5 L701.2,632.4 L674.1,656.7 L644.9,662.7 L613.6,656.7 L594.8,647.6 Z"/>
+                  <path id="map-poly-Romanya" d="M674.1,656.7 L701.2,632.4 L726.3,598.5 L763.8,601.6 L805.6,592.2 L830.6,623.2 L839.0,653.7 L847.3,677.6 L870.3,686.5 L847.3,724.5 L818.1,715.8 L780.5,727.4 L728.3,724.5 L717.9,701.2 L695.0,692.4 Z"/>
+                  <path d="M728.3,724.5 L780.5,727.4 L818.1,715.8 L847.3,724.5 L832.7,750.3 L834.8,775.8 L799.3,784.2 L761.7,792.6 L730.4,795.4 L717.9,773.0 L720.0,741.8 Z"/>
+                  <path d="M536.3,644.6 L559.3,644.6 L586.4,635.5 L594.8,647.6 L571.8,668.7 L538.4,671.7 Z"/>
+                  <path d="M538.4,671.7 L571.8,668.7 L594.8,647.6 L613.6,656.7 L644.9,662.7 L674.1,656.7 L695.0,692.4 L717.9,701.2 L728.3,724.5 L720.0,741.8 L717.9,773.0 L730.4,795.4 L697.0,803.7 L676.2,778.6 L655.3,778.6 L638.6,761.7 L601.0,736.0 L567.7,710.0 L548.9,686.5 Z"/>
+                  <path d="M655.3,778.6 L676.2,778.6 L697.0,803.7 L730.4,795.4 L720.0,806.4 L684.5,809.2 L667.8,836.6 L653.2,817.4 Z"/>
+                  <path d="M667.8,836.6 L684.5,809.2 L720.0,806.4 L730.4,795.4 L761.7,792.6 L799.3,784.2 L795.1,806.4 L755.5,814.7 L730.4,822.9 L726.3,850.1 L751.3,884.8 L732.5,900.7 L717.9,921.6 L699.1,905.9 L692.9,876.9 L674.1,858.2 Z"/>
+                  <path d="M740.9,950.0 L797.2,957.6 L788.9,965.3 L743.0,957.6 Z"/>
+                  <path d="M740.9,249.7 L743.0,201.6 L768.0,189.3 L836.9,193.4 L826.4,257.5 L782.6,253.6 Z"/>
+                  <path d="M690.8,315.1 L699.1,265.4 L722.1,257.5 L755.5,284.7 L759.7,253.6 L782.6,253.6 L826.4,257.5 L839.0,318.9 L801.4,333.8 L751.3,315.1 Z"/>
+                  <path d="M690.8,352.2 L690.8,315.1 L751.3,315.1 L801.4,333.8 L809.7,355.9 L782.6,392.0 L740.9,406.2 L726.3,388.4 L692.9,363.2 Z"/>
+                  <path d="M740.9,406.2 L782.6,392.0 L809.7,355.9 L839.0,318.9 L905.7,348.6 L926.6,416.8 L901.6,468.5 L834.8,482.0 L751.3,485.4 L749.2,454.9 Z"/>
+                  <path d="M805.6,592.2 L845.2,598.5 L872.3,641.6 L847.3,677.6 L839.0,653.7 L830.6,623.2 Z"/>
+                  <path d="M720.0,563.8 L728.3,538.1 L751.3,495.4 L751.3,485.4 L834.8,482.0 L901.6,468.5 L970.4,482.0 L1043.5,534.8 L1081.0,579.7 L1047.7,626.3 L989.2,653.7 L955.8,707.1 L928.7,677.6 L947.5,656.7 L893.2,644.6 L872.3,641.6 L845.2,598.5 L805.6,592.2 L763.8,601.6 L726.3,598.5 L713.7,586.0 Z"/>
+                  <!-- Türkiye (Trakya + tam Anadolu + Kıbrıs) -->
+                  <path class="poly-turkey-home" d="M799.3,784.2 L834.8,775.8 L855.7,798.1 L853.6,803.7 L824.3,806.4 L809.7,817.4 L795.1,828.4 L795.1,806.4 Z"/>
+                  <path id="map-poly-Türkiye" class="poly-turkey-home" d="M795.1,844.7 L803.5,828.4 L822.3,820.2 L851.5,820.2 L857.7,798.1 L887.0,800.9 L920.3,789.8 L953.7,775.8 L983.0,775.8 L1010.1,792.6 L1047.7,803.7 L1093.6,803.7 L1118.6,789.8 L1143.7,789.8 L1160.3,800.9 L1164.5,828.4 L1185.4,839.3 L1175.0,874.2 L1185.4,905.9 L1156.2,903.3 L1135.3,908.5 L1097.7,911.1 L1060.2,919.0 L1016.3,916.4 L1005.9,939.7 L997.6,926.8 L1003.8,913.7 L976.7,916.4 L955.8,931.9 L935.0,934.5 L901.6,916.4 L884.9,931.9 L857.7,921.6 L822.3,911.1 L809.7,874.2 L797.2,858.2 Z"/>
+                  <path d="M924.5,960.2 L949.6,955.1 L972.5,944.8 L957.9,962.7 L939.1,972.9 Z"/>
+                  <path d="M1085.2,736.0 L1118.6,789.8 L1143.7,789.8 L1160.3,800.9 L1214.6,798.1 L1223.0,770.2 L1179.1,747.5 L1127.0,736.0 Z"/>
+                  <path d="M836.9,193.4 L887.0,160.2 L899.5,73.6 L1210.4,73.6 L1210.4,747.5 L1085.2,736.0 L1047.7,626.3 L1081.0,579.7 L1043.5,534.8 L970.4,482.0 L901.6,468.5 L926.6,416.8 L905.7,348.6 L839.0,318.9 L826.4,257.5 Z"/>
+                </g>
+                <g class="map-bg-dots">
+                  <circle class="bg-halo" cx="91.8" cy="423.8" r="11"/><circle class="bg-dot" cx="91.8" cy="423.8" r="3.2"/>
+                  <circle class="bg-halo" cx="219.1" cy="441.1" r="11"/><circle class="bg-dot" cx="219.1" cy="441.1" r="3.2"/>
+                  <circle class="bg-halo" cx="173.2" cy="820.2" r="11"/><circle class="bg-dot" cx="173.2" cy="820.2" r="3.2"/>
+                  <circle class="bg-halo" cx="298.4" cy="573.3" r="11"/><circle class="bg-dot" cx="298.4" cy="573.3" r="3.2"/>
+                  <circle class="bg-halo" cx="467.5" cy="495.4" r="11"/><circle class="bg-dot" cx="467.5" cy="495.4" r="3.2"/>
+                  <circle class="bg-halo" cx="455.0" cy="326.3" r="11"/><circle class="bg-dot" cx="455.0" cy="326.3" r="3.2"/>
+                  <circle class="bg-halo" cx="592.7" cy="197.5" r="11"/><circle class="bg-dot" cx="592.7" cy="197.5" r="3.2"/>
+                  <circle class="bg-halo" cx="772.2" cy="104.5" r="11"/><circle class="bg-dot" cx="772.2" cy="104.5" r="3.2"/>
+                  <circle class="bg-halo" cx="551.0" cy="534.8" r="11"/><circle class="bg-dot" cx="551.0" cy="534.8" r="3.2"/>
+                  <circle class="bg-halo" cx="580.2" cy="607.8" r="11"/><circle class="bg-dot" cx="580.2" cy="607.8" r="3.2"/>
+                  <circle class="bg-halo" cx="511.3" cy="758.9" r="11"/><circle class="bg-dot" cx="511.3" cy="758.9" r="3.2"/>
+                  <circle class="bg-halo" cx="649.0" cy="620.2" r="11"/><circle class="bg-dot" cx="649.0" cy="620.2" r="3.2"/>
+                  <circle class="bg-halo" cx="776.3" cy="756.0" r="11"/><circle class="bg-dot" cx="776.3" cy="756.0" r="3.2"/>
+                  <circle class="bg-halo" cx="745.0" cy="868.9" r="11"/><circle class="bg-dot" cx="745.0" cy="868.9" r="3.2"/>
+                  <circle class="bg-halo" cx="776.3" cy="292.4" r="11"/><circle class="bg-dot" cx="776.3" cy="292.4" r="3.2"/>
+                  <circle class="bg-halo" cx="824.3" cy="406.2" r="11"/><circle class="bg-dot" cx="824.3" cy="406.2" r="3.2"/>
+                  <circle class="bg-halo" cx="887.0" cy="551.0" r="11"/><circle class="bg-dot" cx="887.0" cy="551.0" r="3.2"/>
+                  <circle class="bg-halo" cx="344.3" cy="515.2" r="11"/><circle class="bg-dot" cx="344.3" cy="515.2" r="3.2"/>
+                  <circle class="bg-halo" cx="659.5" cy="576.5" r="11"/><circle class="bg-dot" cx="659.5" cy="576.5" r="3.2"/>
+                </g>
+                <!-- Türkiye -> Aktif VPN ülkesi bağlantı yayı -->
+                <path id="vpn-route-arc" class="map-route-arc hidden" d="" fill="none"/>
+                <g class="map-nodes">
+                  <g class="map-home-node" id="map-home-tr" data-x="936.0" data-y="847.4" transform="translate(936.0,847.4)">
+                    <circle class="home-glow" r="44"/><circle class="home-ring" r="11"/><circle class="home-core" r="4.8"/>
+                    <text y="-24">Türkiye</text>
+                  </g>
+                  <g class="map-node" data-country="Norveç" data-x="471.7" data-y="172.8" transform="translate(471.7,172.8)">
+                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+                    <text y="34">Norveç</text>
+                  </g>
+                  <g class="map-node" data-country="Hollanda" data-x="361.0" data-y="456.6" transform="translate(361.0,456.6)">
+                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+                    <text y="-26">Hollanda</text>
+                  </g>
+                  <g class="map-node" data-country="Polonya" data-x="653.2" data-y="465.1" transform="translate(653.2,465.1)">
+                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+                    <text y="34">Polonya</text>
+                  </g>
+                  <g class="map-node" data-country="İsviçre" data-x="423.7" data-y="634.0" transform="translate(423.7,634.0)">
+                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+                    <text y="-24">İsviçre</text>
+                  </g>
+                  <g class="map-node" data-country="Romanya" data-x="772.2" data-y="665.7" transform="translate(772.2,665.7)">
+                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+                    <text y="-24">Romanya</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Harita üstü duruma göre değişen kontrol katmanı -->
+            <div class="vpn-top-overlay">
+              <div class="vpn-top-main">
+                <div class="vpn-state-row">
+                  <span id="vpn-state-dot" class="vpn-dot vpn-dot-lg is-off" aria-hidden="true"></span>
+                  <div>
+                    <h3 id="vpn-state-title" class="vpn-title">Güvenli bağlantı kapalı</h3>
+                    <p id="vpn-state-sub" class="muted">Bağlan'a basın veya haritadan bir ülke seçin.</p>
+                    <p id="vpn-reason-line" class="vpn-reason hidden"></p>
+                  </div>
+                </div>
+                <div class="action-bar">
+                  <button id="btn-vpn-smart" class="btn btn-primary" type="button">
+                    <svg class="ico"><use href="#i-play"></use></svg><span>Bağlan</span>
+                  </button>
+                  <button id="btn-vpn-switch" class="btn btn-glass hidden" type="button">
+                    <svg class="ico"><use href="#i-refresh"></use></svg><span>Sunucu Değiştir</span>
+                  </button>
+                  <button id="btn-vpn-disconnect" class="btn btn-danger hidden" type="button">
+                    <svg class="ico"><use href="#i-stop"></use></svg><span>Bağlantıyı Kes</span>
+                  </button>
+                  <button id="btn-vpn-settings" class="btn btn-glass" type="button">
+                    <svg class="ico"><use href="#i-settings"></use></svg><span>VPN Ayarları</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="vpn-error-box" class="vpn-err-banner hidden" role="alert">
+                <svg class="ico"><use href="#i-alert"></use></svg>
+                <span id="vpn-error-text"></span>
+              </div>
+
+              <div id="vpn-hotspot-warn" class="vpn-warn-banner hidden" role="status">
+                <svg class="ico"><use href="#i-wifi"></use></svg>
+                <span id="vpn-hotspot-warn-text">Hotspot'u kapatıp açın.</span>
+              </div>
+
+              <div id="vpn-low-speed-box" class="vpn-warn-banner hidden" role="status">
+                <svg class="ico"><use href="#i-gauge"></use></svg>
+                <span class="grow">Bağlantı şu an yavaş görünüyor. Daha iyi bir sunucu denensin mi?</span>
+                <button id="btn-vpn-retry-better" class="btn btn-primary btn-sm" type="button">Daha İyisini Dene</button>
+                <button id="btn-vpn-dismiss-low" class="btn btn-glass btn-sm" type="button">Kapat</button>
+              </div>
+            </div>
+
+            <!-- Harita kaydırma / yakınlaştırma araçları -->
+            <div class="vpn-map-tools" aria-label="Harita kontrolleri">
+              <button id="btn-map-zoom-in" class="map-tool-btn" type="button" title="Yakınlaştır">+</button>
+              <button id="btn-map-zoom-out" class="map-tool-btn" type="button" title="Uzaklaştır">−</button>
+              <button id="btn-map-reset" class="map-tool-btn" type="button" title="Haritayı ortala">⌖</button>
+            </div>
+
+            <!-- Alt şerit: yalnızca bağlanılan konum, VPN IP adresi, süre ve veri -->
+            <div class="vpn-bottom-strip">
+              <div class="vpn-inline-stats">
+                <div class="vpn-stat-col">
+                  <span class="vpn-stat-k">Bağlı Konum</span>
+                  <span id="vpn-server-label" class="vpn-stat-v">Bağlı değil</span>
+                </div>
+                <div class="vpn-stat-col">
+                  <span class="vpn-stat-k">VPN IP Adresi</span>
+                  <span id="vpn-server-ip" class="vpn-stat-v mono">-</span>
+                </div>
+                <div class="vpn-stat-col">
+                  <span class="vpn-stat-k">Süre</span>
+                  <span id="vpn-uptime" class="vpn-stat-v">-</span>
+                </div>
+                <div class="vpn-stat-col">
+                  <span class="vpn-stat-k">İndirilen / Yüklenen</span>
+                  <span id="vpn-bytes" class="vpn-stat-v">0 B / 0 B</span>
+                </div>
+              </div>
+              <button id="btn-vpn-kill-all" class="btn btn-danger btn-sm" type="button" title="Arka planda açık kalmış tüm OpenVPN bağlantılarını kapat">
+                <svg class="ico"><use href="#i-x"></use></svg><span>Mevcut VPN'leri Kapat</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. REKLAM ENGELLEYİCİ SAYFASI -->
+          <div id="page-adblock" class="page" role="tabpanel">
+            <div id="ab-stage" class="subcard ab-stage" data-enabled="on">
+              <!-- Kapalıyken sağda ve solda beliren açılır reklam/takipçi pencereleri; açıkken dağılıp kaybolur -->
+              <div class="ab-popups" aria-hidden="true">
+                <div class="ab-pop pop-l1">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>AD</em></div>
+                  <div class="pop-body"><div class="pop-line w70"></div><div class="pop-line w45"></div></div>
+                </div>
+                <div class="ab-pop pop-l2">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>POP-UP</em></div>
+                  <div class="pop-body"><div class="pop-line w80"></div><div class="pop-pill"></div></div>
+                </div>
+                <div class="ab-pop pop-l3">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>TAKİPÇİ</em></div>
+                  <div class="pop-body"><div class="pop-line w60"></div></div>
+                </div>
+                <div class="ab-pop pop-r1">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>BANNER</em></div>
+                  <div class="pop-body"><div class="pop-line w75"></div><div class="pop-line w50"></div></div>
+                </div>
+                <div class="ab-pop pop-r2">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>REKLAM</em></div>
+                  <div class="pop-body"><div class="pop-pill"></div><div class="pop-line w60"></div></div>
+                </div>
+                <div class="ab-pop pop-r3">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>İZLEYİCİ</em></div>
+                  <div class="pop-body"><div class="pop-line w65"></div></div>
+                </div>
+              </div>
+
+              <!-- Orta etkileşimli Kalkan -->
+              <div class="ab-shield-core">
+                <button id="btn-ab-shield" class="ab-shield-btn" type="button" aria-label="Reklam Engelleyiciyi aç veya kapat">
+                  <span class="ab-shield-ring" aria-hidden="true"></span>
+                  <svg class="ab-shield-svg" viewBox="0 0 88 98" fill="none" aria-hidden="true">
+                    <path class="shield-body" d="M44 5L11 18v26c0 23 14.2 41.8 33 49 18.8-7.2 33-26 33-49V18L44 5z" stroke-width="3" stroke-linejoin="round"/>
+                    <path class="shield-check" d="M31 50l9.5 9.5L59 40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path class="shield-off" d="M34 39l20 20M54 39L34 59" stroke-width="4.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+
+                <div class="ab-stage-title">
+                  <h3>Reklam Engelleyici</h3>
+                  <span id="ab-status-badge" class="badge badge-cyan">Koruma Açık</span>
+                  <span id="ab-prov-pill" class="badge badge-muted">Gömülü listeler</span>
+                </div>
+                <p id="ab-stage-desc" class="muted ab-stage-desc">Bu bilgisayarda ve bağlı cihazlarda reklam, açılır pencere ve takipçiler engelleniyor; YouTube videoları ve temel servisler korunur.</p>
+
+                <div class="ab-stage-controls">
+                  <label class="ab-switch-pill" aria-label="Reklam Engelleyiciyi aç veya kapat">
+                    <span id="ab-toggle-lbl">Koruma Açık</span>
+                    <input id="ab-master-toggle" type="checkbox" class="toggle-input">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </label>
+                  <button id="btn-ab-update-stage" class="btn btn-glass" type="button">
+                    <svg class="ico"><use href="#i-refresh"></use></svg>
+                    <span>Listeleri Güncelle</span>
+                  </button>
+                  <button id="btn-ab-customize" class="btn btn-glass" type="button">
+                    <svg class="ico"><use href="#i-settings"></use></svg>
+                    <span>Reklam Engelleyiciyi Özelleştir</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="ab-local-pc-card" class="subcard ab-local-card">
+              <div class="ab-local-left">
+                <span class="ab-local-ico" aria-hidden="true"><svg class="ico"><use href="#i-pc"></use></svg></span>
+                <div class="ab-local-meta">
+                  <div class="ab-local-head">
+                    <strong>Bu bilgisayarı da koru</strong>
+                    <span id="ab-local-state-badge" class="badge badge-cyan">Aktif</span>
+                  </div>
+                  <p class="muted ab-local-desc">Hotspot kapalı olsa bile bu PC'deki tarayıcı ve uygulamalarda reklamları engeller; uygulama kapanınca sistem ayarı otomatik geri alınır.</p>
+                </div>
+              </div>
+              <label class="toggle-md" aria-label="Bu bilgisayarda reklam engellemeyi aç veya kapat">
+                <input id="ab-local-pc-toggle" type="checkbox" class="toggle-input" checked>
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+
+            <div id="ab-exempt-warn" class="vpn-warn-banner hidden" role="status">
+              <svg class="ico"><use href="#i-alert"></use></svg>
+              <span id="ab-exempt-warn-text" class="grow">Bazı cihazlar reklam engelleyiciden muaf tutuluyor — bu cihazlarda reklamlar engellenmez.</span>
+              <button id="btn-ab-clear-exempt" class="btn btn-primary btn-sm" type="button">Muafiyetleri Kaldır</button>
+            </div>
+
+            <div class="stat-cards-2">
+              <div class="subcard stat-card">
+                <span class="stat-lbl">Bugün engellenen</span>
+                <span id="ab-today-count" class="stat-num cyan">0</span>
+              </div>
+              <div class="subcard stat-card">
+                <span class="stat-lbl">Toplam engellenen</span>
+                <span id="ab-total-count" class="stat-num">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. ALAN ADLARI SAYFASI (CANLI İZLEME, ENGELLİ ALAN ADLARI, GRUPLAR, İZİN LİSTESİ) -->
+          <div id="page-domains" class="page" role="tabpanel">
+            <div class="page-head">
+              <div class="page-head-left">
+                <h3 class="page-title">Alan Adları</h3>
+                <span id="dom-blocked-attempts-pill" class="badge badge-danger">0 engellenen</span>
+                <div class="seg-tabs" role="tablist">
+                  <button id="tab-dom-live" class="seg-btn active" type="button">Canlı</button>
+                  <button id="tab-dom-blocked" class="seg-btn" type="button">Engelli Alan Adları</button>
+                  <button id="tab-dom-groups" class="seg-btn" type="button">Gruplar</button>
+                  <button id="tab-whitelist" class="seg-btn" type="button">İzin Listesi</button>
+                </div>
+              </div>
+              <div class="action-bar">
+                <button id="btn-dom-csv" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-save"></use></svg><span>CSV Dışa Aktar</span></button>
+              </div>
+            </div>
+
+            <!-- 3A. CANLI ALAN ADLARI PANELİ -->
+            <div id="dom-panel-live" class="dom-panel">
+              <div class="dom-toolbar">
+                <select id="dom-device-filter" class="select-input dom-dev-sel" aria-label="Cihaza göre filtrele">
+                  <option value="">Tüm cihazlar</option>
+                </select>
+                <div class="search-box grow">
+                  <svg class="ico"><use href="#i-search"></use></svg>
+                  <input id="domains-search" type="search" placeholder="Alan adı veya IP ara..." aria-label="Alan adı ara">
+                </div>
+                <div class="action-bar">
+                  <button id="btn-dom-whitelist" class="btn btn-glass btn-sm" type="button" disabled title="Seçili siteyi reklam engelleyiciden muaf tut (İzin Listesine ekle)"><svg class="ico ico-cyan"><use href="#i-adblock"></use></svg><span>İzin Listesi</span></button>
+                  <button id="btn-dom-block-all" class="btn btn-danger btn-sm" type="button" disabled><svg class="ico"><use href="#i-blocked"></use></svg><span>Engelle (Tümü)</span></button>
+                  <button id="btn-dom-block-dev" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-blocked"></use></svg><span>Cihazda Engelle</span></button>
+                  <button id="btn-dom-to-group" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-plus"></use></svg><span>Gruba Ekle</span></button>
+                </div>
+              </div>
+
+              <div id="dom-live-hdr" class="table-header-row dom-live-grid">
+                <span>Alan Adı</span>
+                <span class="align-r">Cihaz</span>
+                <span class="align-r">Bağlantı</span>
+                <span class="align-r">MB</span>
+                <span class="align-r">Son Görülme</span>
+                <span class="align-r">Detay</span>
+              </div>
+
+              <div id="dom-live-list" class="scroll-list"></div>
+
+              <div class="dom-udp-note">
+                <svg class="ico"><use href="#i-info"></use></svg>
+                <span>UDP trafiği bu proxy'den geçmez • Kayıtlar yalnızca yerelde 30 gün saklanır.</span>
+              </div>
+            </div>
+
+            <!-- 3B. ENGELLİ ALAN ADLARI PANELİ (blocked_domains.json) -->
+            <div id="dom-panel-blocked" class="dom-panel hidden">
+              <form id="dom-block-form" class="subcard add-form" novalidate>
+                <div class="field-wrap grow">
+                  <input id="dom-block-input" class="input" type="text" placeholder="Alan adı veya IP (ör. tiktokv.com veya 1.2.3.4)" autocomplete="off">
+                  <span id="dom-block-error" class="field-err"></span>
+                </div>
+                <select id="dom-block-scope" class="select-input dom-scope-sel" aria-label="Engel kapsamı">
+                  <option value="all">Tüm cihazlar</option>
+                </select>
+                <button class="btn btn-danger" type="submit"><svg class="ico"><use href="#i-blocked"></use></svg><span>Engelle</span></button>
+              </form>
+              <div id="dom-blocked-list" class="scroll-list"></div>
+            </div>
+
+            <!-- 3C. GRUPLAR PANELİ (kullanıcı kendi gruplarını oluşturur, hazır liste yok) -->
+            <div id="dom-panel-groups" class="dom-panel hidden">
+              <form id="dom-group-form" class="subcard add-form" novalidate>
+                <div class="field-wrap grow">
+                  <input id="dom-group-input" class="input" type="text" placeholder="Yeni grup adı (ör. TikTok, Oyunlar)" autocomplete="off">
+                  <span id="dom-group-error" class="field-err"></span>
+                </div>
+                <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus"></use></svg><span>Grup Oluştur</span></button>
+              </form>
+              <div id="dom-groups-list" class="scroll-list"></div>
+            </div>
+
+            <!-- 3D. İZİN LİSTESİ (BEYAZ LİSTE) PANELİ -->
+            <div id="dom-panel-whitelist" class="dom-panel hidden">
+              <div class="subcard domain-add-card">
+                <p class="muted">Buradaki alan adları Reklam Engelleyici veya engel listelerinde olsa bile hiçbir zaman engellenmez.</p>
+                <form id="whitelist-add-form" class="add-form" novalidate>
+                  <div class="field-wrap grow">
+                    <input id="whitelist-input" class="input" type="text" placeholder="ör. guvenli.ornek.com" autocomplete="off">
+                    <span id="whitelist-error" class="field-err"></span>
+                  </div>
+                  <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus"></use></svg><span>İzin Ver</span></button>
+                </form>
+              </div>
+              <div id="whitelist-list" class="scroll-list"></div>
+            </div>
+          </div>
+
+          <!-- 4. ENGELLİ IP'LER SAYFASI -->
+          <div id="page-blocked" class="page" role="tabpanel">
+            <div class="page-head">
+              <div class="page-head-left">
+                <h3 class="page-title">Engelli IP'ler</h3>
+                <span id="blocked-count-pill" class="badge badge-danger">0 kayıt</span>
+              </div>
+              <div class="action-bar">
+                <div class="search-box">
+                  <svg class="ico"><use href="#i-search"></use></svg>
+                  <input id="blocked-search" type="search" placeholder="IP veya cihaz adı ara..." aria-label="Engelli IP ara">
+                </div>
+                <button id="btn-show-block-ip" class="btn btn-danger btn-sm" type="button"><svg class="ico"><use href="#i-plus"></use></svg><span>IP Engelle</span></button>
+              </div>
+            </div>
+
+            <form id="block-ip-form" class="subcard add-form hidden" novalidate>
+              <div class="field-wrap grow">
+                <input id="block-ip-input" class="input mono" type="text" placeholder="ör. 192.168.137.50" autocomplete="off">
+                <span id="block-ip-error" class="field-err"></span>
+              </div>
+              <button class="btn btn-danger" type="submit"><svg class="ico"><use href="#i-blocked"></use></svg><span>Engelle</span></button>
+              <button id="btn-cancel-block-ip" class="btn btn-glass" type="button">İptal</button>
+            </form>
+
+            <div id="blocked-list" class="scroll-list"></div>
+          </div>
+
+          <!-- 5. GEÇMİŞ SAYFASI (3 katmanlı cihaz bazında veri kullanımı) -->
+          <div id="page-history" class="page" role="tabpanel">
+            <div class="page-head">
+              <div class="page-head-left">
+                <h3 class="page-title">Veri Kullanımı</h3>
+                <span id="usage-head-meta" class="badge badge-muted hidden">0 cihaz</span>
+              </div>
+              <div class="action-bar">
+                <button id="btn-usage-csv" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-save"></use></svg><span>CSV Dışa Aktar</span></button>
+                <button id="btn-usage-clear" class="btn btn-danger btn-sm" type="button"><svg class="ico"><use href="#i-trash"></use></svg><span>Geçmişi Temizle</span></button>
+              </div>
+            </div>
+
+            <!-- KATMAN 1: Genel Özet (4 KPI kartı) -->
+            <div id="usage-kpi-grid" class="usage-kpi-grid hidden" role="button" tabindex="0" title="Tüm cihazların günlük grafiğini görmek için tıklayın">
+              <div class="usage-kpi-card">
+                <span class="usage-kpi-lbl">Bugün</span>
+                <strong id="usage-kpi-today" class="usage-kpi-val">0 B</strong>
+              </div>
+              <div class="usage-kpi-card">
+                <span class="usage-kpi-lbl">Bu Hafta</span>
+                <strong id="usage-kpi-week" class="usage-kpi-val">0 B</strong>
+              </div>
+              <div class="usage-kpi-card">
+                <span class="usage-kpi-lbl">Bu Ay</span>
+                <strong id="usage-kpi-month" class="usage-kpi-val">0 B</strong>
+              </div>
+              <div class="usage-kpi-card is-total">
+                <span class="usage-kpi-lbl">Toplam</span>
+                <strong id="usage-kpi-total" class="usage-kpi-val">0 B</strong>
+              </div>
+            </div>
+
+            <!-- KATMAN 2: Cihaz Bazlı Kullanım (gruplanmış cam panel) -->
+            <section id="usage-devices-panel" class="usage-panel hidden" aria-label="Cihaz bazlı kullanım">
+              <div class="usage-panel-head">
+                <div class="usage-panel-title-wrap">
+                  <h4 class="usage-panel-title">Cihaz Bazlı Kullanım</h4>
+                  <span id="usage-online-pill" class="badge badge-cyan hidden">0 bağlı</span>
+                  <span id="usage-offline-pill" class="badge badge-muted hidden">0 çevrimdışı</span>
+                </div>
+                <span class="usage-panel-hint">Grafik için bir cihaz seçin</span>
+              </div>
+
+              <div class="usage-col-head usage-grid" id="usage-col-hdr">
+                <span>Cihaz</span>
+                <span>Durum</span>
+                <span class="align-r">Bugün</span>
+                <span class="align-r">Bu hafta</span>
+                <span class="align-r">Bu ay</span>
+                <span class="align-r">Toplam</span>
+              </div>
+
+              <div id="usage-list" class="usage-rows scroll-list"></div>
+            </section>
+
+            <div id="usage-empty" class="empty-state hidden">
+              <div class="empty-icon"><svg class="ico"><use href="#i-history"></use></svg></div>
+              <h4>Henüz kullanım verisi yok</h4>
+              <p>Cihazlar proxy üzerinden internet kullandıkça günlük toplamlar burada görünür.</p>
+            </div>
+
+            <!-- KATMAN 3: Günlük Kullanım Grafiği -->
+            <section id="usage-chart-card" class="usage-chart-card hidden" aria-label="Günlük kullanım grafiği">
+              <div class="usage-chart-head">
+                <div class="usage-chart-title-wrap">
+                  <svg class="ico usage-chart-ico"><use href="#i-activity"></use></svg>
+                  <strong id="usage-chart-title">Tüm cihazlar — Son 7 gün</strong>
+                  <span id="usage-chart-period" class="usage-period-chip">0 B</span>
+                </div>
+                <div class="usage-chart-controls">
+                  <button id="btn-usage-all-chart" class="btn btn-glass btn-xs" type="button">Tüm cihazlar</button>
+                  <div class="seg-tabs">
+                    <button id="usage-span-7" class="seg-btn active" type="button">7 gün</button>
+                    <button id="usage-span-30" class="seg-btn" type="button">30 gün</button>
+                  </div>
+                </div>
+              </div>
+              <div class="usage-chart-stage">
+                <div class="usage-chart-guides" aria-hidden="true">
+                  <span id="usage-chart-max" class="usage-guide-lbl"></span>
+                  <span class="usage-guide-line"></span>
+                  <span class="usage-guide-line is-mid"></span>
+                </div>
+                <div id="usage-chart" class="bar-chart"></div>
+              </div>
+              <div id="usage-axis" class="bar-axis"><span id="usage-axis-start"></span><span id="usage-axis-mid"></span><span id="usage-axis-end"></span></div>
+            </section>
+          </div>
+
+          <!-- 5B. HIZ TESTİ SAYFASI -->
+          <div id="page-speedtest" class="page" role="tabpanel">
+            <div class="page-head">
+              <div class="page-head-left">
+                <h3 class="page-title">İnternet Hız Testi</h3>
+                <span id="st-route-pill" class="badge badge-muted">Doğrudan bağlantı</span>
+                <span id="st-server-pill" class="badge badge-cyan hidden">Cloudflare</span>
+              </div>
+              <div class="action-bar">
+                <span id="st-quality-badge" class="badge badge-violet hidden">İyi</span>
+              </div>
+            </div>
+
+            <div class="st-main-grid">
+              <!-- Sol: Yarım Daire Hız Göstergesi -->
+              <section class="st-gauge-card" aria-label="Canlı hız göstergesi">
+                <div class="st-gauge-wrap">
+                  <svg class="st-gauge-svg" viewBox="0 0 280 165" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="st-arc-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#4AB8D0"/>
+                        <stop offset="55%" stop-color="#6E86E8"/>
+                        <stop offset="100%" stop-color="#9A7CE8"/>
+                      </linearGradient>
+                    </defs>
+                    <path class="st-gauge-track" d="M 28 144 A 112 112 0 0 1 252 144"/>
+                    <path id="st-arc-fill" class="st-gauge-fill" d="M 28 144 A 112 112 0 0 1 252 144" stroke-dasharray="351.86" stroke-dashoffset="351.86"/>
+                    <text class="st-tick-lbl" x="14" y="160" text-anchor="start">0</text>
+                    <text class="st-tick-lbl" x="34" y="56" text-anchor="middle">25</text>
+                    <text class="st-tick-lbl" x="140" y="14" text-anchor="middle">100</text>
+                    <text class="st-tick-lbl" x="246" y="56" text-anchor="middle">250</text>
+                    <text class="st-tick-lbl" x="266" y="160" text-anchor="end">500+</text>
+                  </svg>
+                  <div class="st-gauge-readout">
+                    <strong id="st-gauge-val" class="st-gauge-num">0.00</strong>
+                    <span class="st-gauge-unit">Mbps</span>
+                  </div>
+                </div>
+                <p id="st-phase-lbl" class="st-phase-lbl">İndirme, yükleme ve gecikme ölçümü için başlatın.</p>
+                <div class="st-prog-track" aria-hidden="true">
+                  <div id="st-prog-bar" class="st-prog-bar"></div>
+                </div>
+                <div class="st-actions">
+                  <button id="btn-st-start" class="btn btn-primary" type="button">
+                    <svg class="ico"><use href="#i-gauge"></use></svg><span>Hız Testini Başlat</span>
+                  </button>
+                  <button id="btn-st-cancel" class="btn btn-danger hidden" type="button">
+                    <svg class="ico"><use href="#i-x"></use></svg><span>İptal</span>
+                  </button>
+                </div>
+                <div id="st-err-box" class="st-err-box hidden"></div>
+              </section>
+
+              <!-- Sağ: 4 Metrik Kartı + Canlı Hız Grafiği -->
+              <div class="st-right-col">
+                <div class="st-metrics-grid">
+                  <div class="st-metric-card">
+                    <div class="st-metric-head"><svg class="ico st-val-dl"><use href="#i-arrow-down"></use></svg><span>İndirme</span></div>
+                    <div class="st-metric-val st-val-dl"><span id="st-dl-val">—</span><small>Mbps</small></div>
+                  </div>
+                  <div class="st-metric-card">
+                    <div class="st-metric-head"><svg class="ico st-val-ul"><use href="#i-arrow-up"></use></svg><span>Yükleme</span></div>
+                    <div class="st-metric-val st-val-ul"><span id="st-ul-val">—</span><small>Mbps</small></div>
+                  </div>
+                  <div class="st-metric-card">
+                    <div class="st-metric-head"><svg class="ico"><use href="#i-zap"></use></svg><span>Gecikme (Ping)</span></div>
+                    <div class="st-metric-val"><span id="st-ping-val">—</span><small>ms</small></div>
+                  </div>
+                  <div class="st-metric-card">
+                    <div class="st-metric-head"><svg class="ico"><use href="#i-activity"></use></svg><span>Dalgalanma</span></div>
+                    <div class="st-metric-val"><span id="st-jitter-val">—</span><small>ms</small></div>
+                  </div>
+                </div>
+
+                <div class="st-chart-card">
+                  <div class="st-chart-head">
+                    <span>Anlık Hız Akışı</span>
+                    <div class="st-legend">
+                      <span class="st-leg-item"><span class="st-leg-dot dl"></span>İndirme</span>
+                      <span class="st-leg-item"><span class="st-leg-dot ul"></span>Yükleme</span>
+                    </div>
+                  </div>
+                  <svg class="st-wave-svg" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="st-dl-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#58BBD4" stop-opacity="0.34"/>
+                        <stop offset="100%" stop-color="#58BBD4" stop-opacity="0.02"/>
+                      </linearGradient>
+                      <linearGradient id="st-ul-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#9B89E8" stop-opacity="0.30"/>
+                        <stop offset="100%" stop-color="#9B89E8" stop-opacity="0.02"/>
+                      </linearGradient>
+                    </defs>
+                    <path id="st-dl-area" fill="url(#st-dl-fill)" d=""></path>
+                    <path id="st-dl-line" fill="none" stroke="#58BBD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d=""></path>
+                    <path id="st-ul-area" fill="url(#st-ul-fill)" d=""></path>
+                    <path id="st-ul-line" fill="none" stroke="#9B89E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d=""></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Alt: Son Ölçümler (VPN açık vs kapalı karşılaştırma) -->
+            <section class="st-history-card" aria-label="Son hız testi ölçümleri">
+              <div class="st-hist-head">
+                <h4>Son Ölçümler (VPN açık / kapalı karşılaştırması)</h4>
+                <button id="btn-st-clear" class="btn btn-glass btn-xs" type="button">Geçmişi Temizle</button>
+              </div>
+              <div class="st-hist-grid st-hist-cols">
+                <span>Tarih</span>
+                <span>Bağlantı</span>
+                <span class="align-r">Ping</span>
+                <span class="align-r">İndirme</span>
+                <span class="align-r">Yükleme</span>
+                <span class="align-r">Kalite</span>
+              </div>
+              <div id="st-hist-list" class="st-hist-list">
+                <p class="st-hist-empty">Henüz hız ölçümü yapılmadı. Başlat'a basarak bağlantınızı test edebilirsiniz.</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- 6. AYARLAR SAYFASI -->
+          <div id="page-settings" class="page" role="tabpanel">
+            <div class="settings-layout">
+              <nav class="settings-toc" aria-label="Ayar bölümleri">
+                <button class="toc-btn active" data-sec="sec-appearance" type="button">Görünüm</button>
+                <button class="toc-btn" data-sec="sec-conn" type="button">Bağlantı</button>
+                <button class="toc-btn" data-sec="sec-access" type="button">Cihaz Erişimi</button>
+                <button class="toc-btn" data-sec="sec-net" type="button">Ağ</button>
+                <button class="toc-btn" data-sec="sec-auth" type="button">Kimlik Doğrulama</button>
+                <button class="toc-btn" data-sec="sec-leak" type="button">TTL ve Sızıntı</button>
+                <button class="toc-btn" data-sec="sec-win" type="button">Windows</button>
+                <button class="toc-btn" data-sec="sec-backup" type="button">Yedekleme</button>
+              </nav>
+
+              <div class="settings-body scroll-page" id="settings-scroll">
+                <!-- Görünüm (Açık / Koyu Tema) -->
+                <article id="sec-appearance" class="subcard set-card">
+                  <div class="set-head">
+                    <h4>Görünüm</h4>
+                    <p class="muted">Açık veya koyu tema seçin. Üst alan rengi bulunduğunuz sekmeye ve o özelliğin durumuna göre otomatik değişir.</p>
+                  </div>
+                  <div class="set-switch-row">
+                    <span>Uygulama teması</span>
+                    <div class="seg-tabs" role="group" aria-label="Tema seçimi">
+                      <button id="btn-theme-dark" class="seg-btn active" type="button">Koyu Tema</button>
+                      <button id="btn-theme-light" class="seg-btn" type="button">Açık Tema</button>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Bağlantı -->
+                <article id="sec-conn" class="subcard set-card">
+                  <div class="set-head">
+                    <h4>Bağlantı</h4>
+                    <p class="muted">HTTP ve SOCKS5 dinleme portları. Proxy yalnızca Mobil Etkin Nokta arayüzünde otomatik dinler.</p>
+                  </div>
+                  <div class="set-row wrap">
+                    <div class="field-wrap">
+                      <label class="field-lbl" for="set-http-port">HTTP Port</label>
+                      <input id="set-http-port" class="input mono input-sm" type="number" min="1" max="65535" value="3128">
+                      <span id="err-http-port" class="field-err"></span>
+                    </div>
+                    <div class="field-wrap">
+                      <label class="field-lbl" for="set-socks-port">SOCKS5 Port</label>
+                      <input id="set-socks-port" class="input mono input-sm" type="number" min="1" max="65535" value="1080">
+                      <span id="err-socks-port" class="field-err"></span>
+                    </div>
+                    <button id="btn-save-ports" class="btn btn-primary align-end" type="button"><svg class="ico"><use href="#i-check"></use></svg><span>Uygula</span></button>
+                  </div>
+                  <p id="set-listen-info" class="set-info-cyan">Dinleme: Mobil Etkin Nokta (bekleniyor) — otomatik</p>
+                  <p id="set-port-lock-note" class="set-note-warn hidden">Portları değiştirmek için önce proxy'yi durdurun.</p>
+                  <div class="divider"></div>
+                  <div class="pac-row">
+                    <div class="pac-meta">
+                      <span class="field-lbl">Otomatik Proxy Adresi (PAC)</span>
+                      <code id="set-pac-url" class="mono-sm set-info-cyan">Hotspot açılınca hazır olur</code>
+                    </div>
+                    <button id="btn-copy-pac" class="btn btn-glass btn-sm" type="button" disabled><svg class="ico"><use href="#i-copy"></use></svg><span>Kopyala</span></button>
+                  </div>
+                </article>
+
+                <!-- Cihaz Erişimi -->
+                <article id="sec-access" class="subcard set-card">
+                  <div class="set-head">
+                    <h4>Cihaz Erişimi</h4>
+                    <p class="muted">Yeni bağlanan cihazların erişim politikası ve cihaz başına genel bant genişliği sınırı.</p>
+                  </div>
+                  <div class="set-switch-row">
+                    <div class="set-switch-lbl">
+                      <span>Yeni cihazlara otomatik izin ver</span>
+                      <span class="tip-icon" data-tip="Kapalıyken yeni bağlanan cihazlar internet alamaz; Cihazlar ekranında 'Onay bekliyor' görünür."><svg class="ico"><use href="#i-info"></use></svg></span>
+                    </div>
+                    <label class="toggle-md"><input id="set-allow-new" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="set-row wrap">
+                    <div class="field-wrap">
+                      <label class="field-lbl" for="set-global-speed">
+                        Cihaz başına hız sınırı (Mbps, 0 = sınırsız)
+                        <span class="tip-icon" data-tip="Tek bir cihazın tüm internet bağlantısını tüketmesini önlemek için genel üst sınır."><svg class="ico"><use href="#i-info"></use></svg></span>
+                      </label>
+                      <input id="set-global-speed" class="input mono input-sm" type="text" value="0">
+                      <span id="err-global-speed" class="field-err"></span>
+                    </div>
+                    <button id="btn-save-speed" class="btn btn-primary align-end" type="button"><svg class="ico"><use href="#i-gauge"></use></svg><span>Uygula</span></button>
+                  </div>
+                </article>
+
+                <!-- Ağ -->
+                <article id="sec-net" class="subcard set-card">
+                  <div class="set-head">
+                    <h4>Ağ ve Hız</h4>
+                    <p class="muted">Dış hedeflere bağlantıda IP protokol tercihi ve yerel DNS önbellekleme.</p>
+                  </div>
+                  <div class="set-switch-row">
+                    <div class="set-switch-lbl">
+                      <span>Sadece IPv4 kullan</span>
+                      <span class="tip-icon" data-tip="Açıkken hedef sunuculara yalnızca IPv4 üzerinden bağlanılır; operatör veya VPN IPv6 sızıntısı engellenir."><svg class="ico"><use href="#i-info"></use></svg></span>
+                    </div>
+                    <label class="toggle-md"><input id="set-ipv4-only" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="set-switch-row">
+                    <div class="set-switch-lbl">
+                      <span>Yerel DNS önbelleği (60 sn)</span>
+                      <span class="tip-icon" data-tip="Alan adı çözümlerini kısa süre bellekte tutarak sayfa ve video açılışlarını hızlandırır; VPN değişince otomatik temizlenir."><svg class="ico"><use href="#i-info"></use></svg></span>
+                      <span id="set-dns-badge" class="badge badge-muted">0 kayıt</span>
+                    </div>
+                    <div class="action-bar">
+                      <button id="btn-clear-dns" class="btn btn-glass btn-xs" type="button">Temizle</button>
+                      <label class="toggle-md"><input id="set-dns-cache" type="checkbox" class="toggle-input" checked><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Kimlik Doğrulama -->
+                <article id="sec-auth" class="subcard set-card">
+                  <div class="set-head">
+                    <div class="set-title-row">
+                      <h4>Kimlik Doğrulama</h4>
+                      <span id="set-auth-badge" class="badge badge-muted">Kapalı</span>
+                    </div>
+                    <p class="muted">HTTP (407) ve SOCKS5 (RFC 1929) için isteğe bağlı kullanıcı adı ve şifre koruması.</p>
+                  </div>
+                  <div class="set-switch-row">
+                    <div class="set-switch-lbl">
+                      <span>Kullanıcı adı / şifre doğrulamasını etkinleştir</span>
+                      <span class="tip-icon" data-tip="Açıkken cihaz veya uygulama proxy ayarında bu bilgileri girmeden çıkış yapamaz."><svg class="ico"><use href="#i-info"></use></svg></span>
+                    </div>
+                    <label class="toggle-md"><input id="set-auth-enabled" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                  </div>
+                  <div class="set-row wrap">
+                    <div class="field-wrap">
+                      <label class="field-lbl" for="set-auth-user">Kullanıcı adı</label>
+                      <input id="set-auth-user" class="input" type="text" autocomplete="off">
+                    </div>
+                    <div class="field-wrap">
+                      <label class="field-lbl" for="set-auth-pass">Şifre</label>
+                      <div class="pass-wrap">
+                        <input id="set-auth-pass" class="input" type="password" autocomplete="off">
+                        <button id="btn-toggle-pass" class="pass-eye" type="button" aria-label="Şifreyi göster veya gizle"><svg class="ico"><use href="#i-eye"></use></svg></button>
+                      </div>
+                    </div>
+                    <button id="btn-save-auth" class="btn btn-primary align-end" type="button"><svg class="ico"><use href="#i-save"></use></svg><span>Kaydet</span></button>
+                  </div>
+                  <span id="err-auth" class="field-err"></span>
+                </article>
+
+                <!-- TTL ve Sızıntı Kontrolü -->
+                <article id="sec-leak" class="subcard set-card">
+                  <div class="set-head">
+                    <h4>TTL ve Sızıntı Kontrolü</h4>
+                    <p class="muted">IPv4 TTL, IPv6 Hop Limit, aktif VPN bağdaştırıcısı ve olası IPv6 çıkışı.</p>
+                  </div>
+                  <div class="leak-grid">
+                    <div class="leak-item"><span class="leak-k">IPv4 TTL</span><span id="leak-ttl4" class="leak-v">Kontrol ediliyor...</span></div>
+                    <div class="leak-item"><span class="leak-k">IPv6 Hop Limit</span><span id="leak-ttl6" class="leak-v">Kontrol ediliyor...</span></div>
+                    <div class="leak-item"><span class="leak-k">VPN Durumu</span><span id="leak-vpn" class="leak-v">Kontrol ediliyor...</span></div>
+                    <div class="leak-item"><span class="leak-k">IPv6 Çıkışı</span><span id="leak-v6" class="leak-v">Kontrol ediliyor...</span></div>
+                  </div>
+                  <div id="leak-fix-box" class="fix-box hidden">
+                    <p class="fix-warn">TTL / Hop Limit 65 değil. Yönetici PowerShell ile şu komutu çalıştırın:</p>
+                    <code id="leak-fix-cmd" class="mono fix-code"></code>
+                  </div>
+                  <div class="action-bar mt-10">
+                    <button id="btn-fix-ttl65" class="btn btn-primary btn-sm" type="button"><svg class="ico"><use href="#i-check"></use></svg><span>Tek Tıkla TTL 65 Yap</span></button>
+                    <button id="btn-reset-ttl128" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-history"></use></svg><span>Orijinal Ayarlara Dön (128)</span></button>
+                    <button id="btn-recheck-leaks" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-refresh"></use></svg><span>Şimdi Kontrol Et</span></button>
+                    <button id="btn-copy-fix" class="btn btn-glass btn-sm hidden" type="button"><svg class="ico"><use href="#i-copy"></use></svg><span>Komutu Kopyala</span></button>
+                  </div>
+                  <p class="muted" style="font-size:12.5px;margin:6px 0 0;">Windows'un orijinal varsayılan TTL / Hop Limit değeri 128'dir; mobil paylaşım için 65 kullanılır.</p>
+                </article>
+
+                <!-- Windows -->
+                <article id="sec-win" class="subcard set-card">
+                  <div class="set-head">
+                    <h4>Windows Entegrasyonu</h4>
+                    <p class="muted">Quantum Proxy güvenlik duvarı izni, başlangıç kaydı, bildirimler ve sistem tepsisi.</p>
+                  </div>
+                  <div class="set-switch-row">
+                    <span>Windows açılışında Quantum Proxy'yi otomatik başlat</span>
+                    <label class="toggle-md"><input id="set-startup" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="set-switch-row">
+                    <div class="set-switch-lbl">
+                      <span>Uygulama açılınca proxy'yi otomatik başlat</span>
+                      <span class="tip-icon" data-tip="Mobil erişim noktası açıksa Quantum Proxy başlatıldığında paylaşımı kendiliğinden devreye alır."><svg class="ico"><use href="#i-info"></use></svg></span>
+                    </div>
+                    <label class="toggle-md"><input id="set-auto-start" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="set-switch-row">
+                    <div class="set-switch-lbl">
+                      <span>Windows masaüstü bildirimlerini göster</span>
+                      <span class="tip-icon" data-tip="VPN kopması, yeni cihaz onayı veya kota aşımı gibi durumlarda tepsi üzerinden bildirim gösterir."><svg class="ico"><use href="#i-info"></use></svg></span>
+                    </div>
+                    <label class="toggle-md"><input id="set-tray-notif" type="checkbox" class="toggle-input" checked><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                  </div>
+                  <div class="action-bar mt-10">
+                    <button id="btn-add-firewall" class="btn btn-primary btn-sm" type="button"><svg class="ico"><use href="#i-firewall"></use></svg><span>Güvenlik Duvarı İzni Ekle</span></button>
+                    <button id="btn-min-tray" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-tray"></use></svg><span>Tepsiye Küçült</span></button>
+                  </div>
+                </article>
+
+                <!-- Yedekleme ve Klavye Kısayolları -->
+                <article id="sec-backup" class="subcard set-card">
+                  <div class="set-head">
+                    <h4>Yedekleme ve Kısayollar</h4>
+                    <p class="muted">Cihaz adları, kotalar, engeller, izin listesi, ayarlar ve veri kullanımını tek ZIP paketinde yedekleyin. VPN şifresi güvenlik için dışarı aktarılmaz.</p>
+                  </div>
+                  <div class="action-bar">
+                    <button id="btn-backup-export" class="btn btn-primary btn-sm" type="button"><svg class="ico"><use href="#i-save"></use></svg><span>Ayarları Yedekle (.zip)</span></button>
+                    <button id="btn-backup-import" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-upload"></use></svg><span>Yedekten Geri Yükle</span></button>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="shortcuts-grid">
+                    <div class="shortcut-item"><kbd>Ctrl + 1..8</kbd><span>Sekmeler arası geçiş</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl + Shift + S</kbd><span>Proxy Başlat / Durdur</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl + Shift + V</kbd><span>VPN Bağlan / Kes</span></div>
+                    <div class="shortcut-item"><kbd>F1 / Ctrl + I</kbd><span>Nasıl bağlanırım? rehberi</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- CİHAZ SAĞ TIK BAĞLAM MENÜSÜ -->
+  <div id="device-ctx-menu" class="ctx-menu hidden" role="menu"></div>
+
+  <!-- AKILLI BAĞLAN / İLK KURULUM YÜKLEME PANELİ (mevcut logo ve dönen daire bileşeni) -->
+  <div id="vpn-overlay" class="splash vpn-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vpn-ov-title">
+    <div class="splash-mist mist-left" aria-hidden="true"></div>
+    <div class="splash-mist mist-right" aria-hidden="true"></div>
+    <div class="splash-center vpn-ov-center">
+      <div class="splash-ring-wrap">
+        <div class="splash-orbit orbit-2" aria-hidden="true">
+          <span class="orbit-dot dot-a"></span>
+          <span class="orbit-dot dot-b"></span>
+        </div>
+        <div class="splash-orbit orbit-1" aria-hidden="true">
+          <span class="orbit-dot dot-c"></span>
+          <span class="orbit-dot dot-d"></span>
+        </div>
+        <div class="splash-ring" aria-hidden="true"></div>
+        <img class="splash-logo" src="assets/proxy_logo.png" alt="Quantum Proxy logosu" width="136" height="136">
+      </div>
+      <h2 id="vpn-ov-title" class="splash-title">Kurulum için bekleyin</h2>
+      <p id="vpn-ov-detail" class="splash-status">Sunucular taranıyor...</p>
+      <div class="vpn-progress-track" aria-hidden="true">
+        <div id="vpn-ov-bar" class="vpn-progress-bar" style="width: 5%"></div>
+      </div>
+      <button id="btn-vpn-cancel-smart" class="btn btn-danger btn-sm" type="button">
+        <svg class="ico"><use href="#i-x"></use></svg><span>İptal</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- REKLAM ENGELLEYİCİ ÖZELLEŞTİRME MODALI -->
+  <div id="ab-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ab-modal-title">
+    <div class="modal-card glass-panel ab-custom-modal">
+      <div class="modal-head">
+        <h3 id="ab-modal-title">Reklam Engelleyiciyi Özelleştir</h3>
+        <button id="btn-close-ab-modal" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-x"></use></svg><span>Kapat</span></button>
+      </div>
+      <div class="modal-body scroll-page">
+        <div class="ab-sec-head">
+          <h4>Yerleşik Kategoriler</h4>
+          <p class="muted">AdMob, DoubleClick, Unity Ads, AppLovin, ironSource, Vungle, Mintegral, Chartboost, InMobi, Pangle ve web reklam uç noktaları yerleşik olarak korunur.</p>
+        </div>
+        <div id="ab-categories" class="cat-grid"></div>
+
+        <div class="divider"></div>
+
+        <div class="ab-prov-head">
+          <div class="ab-sec-head">
+            <div class="set-title-row">
+              <h4>Otomatik Güncellenen Liste Sağlayıcıları</h4>
+              <span id="ab-prov-total-badge" class="badge badge-cyan">0 adres</span>
+            </div>
+            <p class="muted">Güvenilir açık listeler düz metin (Domains, Hosts, Adblock) olarak çekilir ve yerelde önbelleklenir.</p>
+          </div>
+          <div class="action-bar">
+            <label class="ab-mini-switch" title="Aktif listeleri 24 saatte bir arka planda güncelle">
+              <span>Otomatik güncelle</span>
+              <input id="ab-prov-auto-toggle" type="checkbox" class="toggle-input" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+            <button id="btn-ab-update-all" class="btn btn-primary btn-sm" type="button">
+              <svg class="ico"><use href="#i-refresh"></use></svg><span>Şimdi Güncelle</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="ab-providers-list" class="ab-prov-list"></div>
+
+        <p class="ab-safe-note">
+          Temel koruma: YouTube videoları, WhatsApp, Instagram, Facebook ve Google giriş ana alan adları otomatik korunur; yalnızca reklam uç noktaları engellenir.
+        </p>
+
+        <div class="ab-import-link">
+          <button id="btn-ab-import" class="link-btn" type="button">Kendi listemi ekle (.txt / hosts / Adblock)</button>
+          <span id="ab-import-desc" class="muted"></span>
+          <button id="btn-ab-clear-imp" class="link-btn hidden" type="button">Listemi temizle</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VPN AYARLARI CAM MODALI (Tüm güvenlik, kalıcı yetki, sunucu listesi ve hesap ayarları) -->
+  <div id="vpn-settings-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vpn-set-title">
+    <div class="modal-card glass-panel ab-custom-modal">
+      <div class="modal-head">
+        <div class="set-title-row">
+          <h3 id="vpn-set-title">VPN Ayarları</h3>
+          <span id="vpn-admin-badge" class="badge badge-muted">Kalıcı yetki bekleniyor</span>
+        </div>
+        <button id="btn-close-vpn-settings" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-x"></use></svg><span>Kapat</span></button>
+      </div>
+      <div class="modal-body scroll-page">
+        <article class="subcard set-card">
+          <div class="set-head">
+            <h4>Güvenlik ve Kalıcı Yetki</h4>
+            <p class="muted">Bağlantı koruması ve tek seferlik yönetici yetkisi ayarları.</p>
+          </div>
+          <div class="set-switch-row">
+            <div class="set-switch-lbl">
+              <span>Güvenli bağlantı koparsa paylaşımı durdur</span>
+              <span class="tip-icon" data-tip="Açıkken güvenli bağlantı aktif değilse cihazların internet paylaşımı durdurulur; böylece trafik korumasız çıkmaz."><svg class="ico"><use href="#i-info"></use></svg></span>
+            </div>
+            <label class="toggle-md"><input id="vpn-killswitch" type="checkbox" class="toggle-input" checked><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+          </div>
+          <p id="vpn-ks-note" class="set-note-warn hidden">Güvenli bağlantı açık olmadığı için paylaşım şu an güvenlik amacıyla durduruldu.</p>
+          <div class="divider"></div>
+          <div class="set-switch-row">
+            <div class="set-switch-lbl">
+              <div>
+                <span id="vpn-perm-title">Kalıcı VPN Yetkisi (UAC sormaz)</span>
+                <p id="vpn-perm-desc" class="muted" style="margin:2px 0 0;font-size:12px;">Tek seferlik izinle kurulur; bilgisayar yeniden başlasa bile bir daha izin istemez ve pencere kapanmaz.</p>
+              </div>
+            </div>
+            <div class="action-bar">
+              <button id="btn-vpn-install-perm" class="btn btn-primary btn-sm" type="button">Kalıcı Yetki Kur (1 Kez)</button>
+              <button id="btn-vpn-uninstall-perm" class="btn btn-glass btn-sm hidden" type="button">Yetkiyi Kaldır</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="subcard set-card">
+          <div class="set-head">
+            <h4>Bağlantı Seçenekleri</h4>
+            <p class="muted">Varsayılan olarak hızlı tek-adım bağlanma kullanılır; dilerseniz kapsamlı hız testini açabilirsiniz.</p>
+          </div>
+          <div class="set-switch-row">
+            <div class="set-switch-lbl">
+              <span>Bağlanmadan önce hız testi yap (daha yavaş)</span>
+              <span class="tip-icon" data-tip="Kapalıyken en düşük gecikmeli ve en kararlı sunucuya anında bağlanır. Açıkken en iyi 2 adayda kısa hız ölçümü yapar."><svg class="ico"><use href="#i-info"></use></svg></span>
+            </div>
+            <label class="toggle-md"><input id="vpn-speed-test" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="set-switch-row">
+            <div class="set-switch-lbl">
+              <span>Güvenli bağlantı koparsa otomatik yeniden bağlan</span>
+              <span class="tip-icon" data-tip="Siz elle kesmedikçe bağlantı beklenmedik şekilde düşerse en iyi sunucuya otomatik yeniden bağlanır (Kalıcı VPN Yetkisi gerekir)."><svg class="ico"><use href="#i-info"></use></svg></span>
+            </div>
+            <label class="toggle-md"><input id="vpn-auto-reconnect" type="checkbox" class="toggle-input" checked><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="set-switch-row">
+            <div class="set-switch-lbl">
+              <span>Düşük hızda otomatik değiştir</span>
+              <span class="tip-icon" data-tip="Bağlantı uzun süre çok yavaş kalırsa kendiliğinden daha iyi bir sunucuya geçer."><svg class="ico"><use href="#i-info"></use></svg></span>
+            </div>
+            <label class="toggle-md"><input id="vpn-auto-switch" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="set-switch-row">
+            <div class="set-switch-lbl">
+              <span id="vpn-lock-label">Sunucuyu kilitle</span>
+              <span class="tip-icon" data-tip="Açıkken bağlanma işlemi kilitlenen sunucudan başka sunucuya geçmez."><svg class="ico"><use href="#i-info"></use></svg></span>
+            </div>
+            <label class="toggle-md"><input id="vpn-lock-toggle" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+          </div>
+        </article>
+
+        <article class="subcard set-card">
+          <div class="vpn-hero-top">
+            <div class="set-head">
+              <div class="set-title-row">
+                <h4>Sunucu Listesi</h4>
+                <span id="vpn-srv-count" class="badge badge-cyan">0 sunucu</span>
+                <span id="vpn-invalid-badge" class="badge badge-warn hidden"></span>
+              </div>
+              <p class="muted">Ülke klasörlerindeki sunucular kalite ve tepki süresine göre sıralanır.</p>
+            </div>
+            <div class="action-bar">
+              <button id="btn-vpn-rescan" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-refresh"></use></svg><span>Yeniden Tara</span></button>
+              <button id="btn-vpn-folder" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-external"></use></svg><span>OpenVPN Klasörü</span></button>
+            </div>
+          </div>
+          <div id="vpn-empty-guide" class="vpn-empty-box hidden">
+            <h4>OpenVPN klasörü boş</h4>
+            <p class="muted">
+              Proje içindeki <span class="mono">OpenVPN\</span> klasörünün altına ülke klasörleri
+              (<strong>Hollanda, Romanya, Norveç, Polonya, İsviçre</strong>) oluşturuldu.
+              Yapılandırma (<span class="mono">.ovpn</span>) dosyalarını ilgili ülke klasörüne kopyalayıp
+              <strong>Yeniden Tara</strong>'ya basın.
+            </p>
+          </div>
+          <div id="vpn-score-hdr" class="table-header-row vpn-score-grid hidden">
+            <span>#</span>
+            <span>Ülke / Sunucu</span>
+            <span class="align-r">Tepki süresi</span>
+            <span class="align-r">Kalite</span>
+            <span class="align-r">Kararlılık</span>
+            <span class="align-r">İşlem</span>
+          </div>
+          <div id="vpn-score-list" class="vpn-score-list"></div>
+        </article>
+
+        <article class="subcard set-card">
+          <div class="set-head">
+            <div class="set-title-row">
+              <h4>Hesap ve Program Ayarları</h4>
+              <button id="btn-vpn-settings-guide" class="icon-btn" type="button" title="Bu bilgiler ve .ovpn dosyaları nereden, nasıl alınır? (Adım adım rehber)" aria-label="VPN kurulum rehberi">
+                <svg class="ico"><use href="#i-info"></use></svg>
+              </button>
+            </div>
+            <p class="muted">Kullanıcı adı ve şifre yalnızca mevcut Windows kullanıcısına izinli vpn\auth.txt dosyasında saklanır.</p>
+          </div>
+          <div class="set-row wrap">
+            <div class="field-wrap grow">
+              <label class="field-lbl" for="vpn-exe-path">
+                openvpn.exe Yolu
+                <span id="vpn-exe-badge" class="badge badge-muted">Kontrol ediliyor</span>
+              </label>
+              <input id="vpn-exe-path" class="input mono" type="text" placeholder="C:\Program Files\OpenVPN\bin\openvpn.exe">
+            </div>
+            <button id="btn-vpn-pick-exe" class="btn btn-glass align-end" type="button">Gözat</button>
+          </div>
+          <div class="set-row wrap">
+            <div class="field-wrap grow">
+              <label class="field-lbl" for="vpn-user">Kullanıcı Adı</label>
+              <input id="vpn-user" class="input" type="text" autocomplete="off">
+            </div>
+            <div class="field-wrap grow">
+              <label class="field-lbl" for="vpn-pass">Şifre</label>
+              <div class="pass-wrap">
+                <input id="vpn-pass" class="input" type="password" autocomplete="off" placeholder="Şifre girin">
+                <button id="btn-vpn-eye" class="pass-eye" type="button" aria-label="Şifreyi göster veya gizle"><svg class="ico"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+            <button id="btn-vpn-save" class="btn btn-primary align-end" type="button"><svg class="ico"><use href="#i-save"></use></svg><span>Kaydet</span></button>
+          </div>
+          <p id="vpn-auth-hint" class="muted"></p>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- VPN İLK KURULUM & HESAP POPUP MODALI (bilgiler eksikse VPN'e tıklayınca açılır + (i) adım adım rehber) -->
+  <div id="vpn-setup-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vpn-setup-title">
+    <div class="modal-card glass-panel vpn-setup-modal">
+      <div class="modal-head">
+        <div class="set-title-row">
+          <h3 id="vpn-setup-title">VPN Hesap ve Kurulum</h3>
+          <button id="btn-vpn-setup-guide" class="icon-btn" type="button" title="Adım adım rehber: OpenVPN bilgileri ve .ovpn dosyaları nereden alınır?" aria-label="Adım adım VPN kurulum rehberi">
+            <svg class="ico"><use href="#i-info"></use></svg>
+          </button>
+        </div>
+        <button id="btn-close-vpn-setup" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-x"></use></svg><span>Kapat</span></button>
+      </div>
+
+      <div class="modal-body scroll-page vpn-setup-body">
+        <!-- Durum özet şeridi -->
+        <div class="vpn-setup-checks">
+          <div id="vpns-chk-exe" class="vpn-check-chip"><span class="vpn-chk-dot"></span><span id="vpns-chk-exe-txt">OpenVPN Motoru</span></div>
+          <div id="vpns-chk-drv" class="vpn-check-chip"><span class="vpn-chk-dot"></span><span id="vpns-chk-drv-txt">Sanal Ağ Sürücüsü</span></div>
+          <div id="vpns-chk-auth" class="vpn-check-chip"><span class="vpn-chk-dot"></span><span id="vpns-chk-auth-txt">Hesap Bilgileri</span></div>
+          <div id="vpns-chk-srv" class="vpn-check-chip"><span class="vpn-chk-dot"></span><span id="vpns-chk-srv-txt">Sunucu (.ovpn)</span></div>
+        </div>
+
+        <!-- (i) Adım adım nereden, nasıl alınır rehberi -->
+        <div id="vpn-setup-guide" class="vpn-guide-box hidden">
+          <div class="vpn-guide-head">
+            <strong>Adım Adım VPN Kurulum Rehberi</strong>
+            <button id="btn-vpn-guide-close" class="link-btn" type="button">Rehberi gizle</button>
+          </div>
+          <ol class="vpn-guide-steps">
+            <li>
+              <strong>1. OpenVPN Motoru ve Sürücüsü:</strong>
+              <span><code>openvpn.exe</code> bu uygulamanın içinde gömülü olarak gelir. Ancak yeni bir Windows bilgisayarda ilk kez VPN kullanıyorsanız sanal ağ sürücüsü (TAP / DCO) gerekir. Sürücü eksik görünüyorsa resmi <strong>OpenVPN Community Windows (.msi)</strong> kurulumunu <code>openvpn.net/community-downloads</code> adresinden indirip kurmanız yeterlidir.</span>
+              <div class="action-bar" style="margin-top:6px;">
+                <button id="btn-vpn-dl-ovpn" class="btn btn-glass btn-xs" type="button"><svg class="ico"><use href="#i-external"></use></svg><span>OpenVPN İndirme Sayfasını Aç</span></button>
+              </div>
+            </li>
+            <li>
+              <strong>2. OpenVPN Kullanıcı Adı ve Şifresi:</strong>
+              <span>OpenVPN destekleyen VPN hesabınızın web paneline giriş yapın → <strong>Hesap / OpenVPN - IKEv2 Kullanıcı Bilgileri</strong> bölümünü açın. Normal site giriş şifrenizi değil, orada verilen <strong>OpenVPN kullanıcı adı ve şifresini</strong> kopyalayıp aşağıdaki kutulara yapıştırın.</span>
+            </li>
+            <li>
+              <strong>3. Ülke Sunucu Dosyaları (.ovpn):</strong>
+              <span>Varsayılan ülke sunucuları (<code>Hollanda</code>, <code>Romanya</code>, <code>Norveç</code>, <code>Polonya</code>, <code>İsviçre</code>) kurulum paketiyle birlikte hazır gelir. Ek veya güncel <code>.ovpn</code> dosyası eklemek isterseniz web panelde <strong>Windows / UDP</strong> seçip indirerek <strong>OpenVPN Klasörü</strong> içine kopyalayın ve <strong>Yeniden Tara</strong>'ya basın.</span>
+            </li>
+            <li>
+              <strong>4. Bağlanın:</strong>
+              <span>Bilgileri girip <strong>Kaydet ve Bağlan</strong>'a basın. İlk bağlantıda bir kez <strong>Kalıcı VPN Yetkisi</strong> onayı sorulur; sonrasında tekrar izin istemeden doğrudan bağlanır.</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- Sürücü eksikse kısa uyarı -->
+        <div id="vpns-drv-warn" class="fix-box hidden">
+          <p class="fix-warn">Bu bilgisayarda Windows OpenVPN sanal ağ sürücüsü algılanmadı. <strong>openvpn.exe</strong> gömülü olsa da ilk bağlantı için resmi OpenVPN Windows (.msi) sürücüsü gerekir — kurulum adımları için yukarıdaki <strong>(i)</strong> simgesine tıklayın.</p>
+        </div>
+
+        <!-- Hesap ve Program Ayarları formu -->
+        <article class="subcard set-card">
+          <div class="set-row wrap">
+            <div class="field-wrap grow">
+              <label class="field-lbl" for="vpns-exe-path">
+                openvpn.exe Yolu
+                <span id="vpns-exe-badge" class="badge badge-muted">Kontrol ediliyor</span>
+              </label>
+              <input id="vpns-exe-path" class="input mono" type="text" placeholder="openvpn_bin\openvpn.exe">
+            </div>
+            <button id="btn-vpns-pick-exe" class="btn btn-glass align-end" type="button">Gözat</button>
+          </div>
+          <div class="set-row wrap">
+            <div class="field-wrap grow">
+              <label class="field-lbl" for="vpns-user">OpenVPN Kullanıcı Adı</label>
+              <input id="vpns-user" class="input" type="text" autocomplete="off" placeholder="OpenVPN kullanıcı adınız">
+            </div>
+            <div class="field-wrap grow">
+              <label class="field-lbl" for="vpns-pass">OpenVPN Şifresi</label>
+              <div class="pass-wrap">
+                <input id="vpns-pass" class="input" type="password" autocomplete="off" placeholder="OpenVPN şifreniz">
+                <button id="btn-vpns-eye" class="pass-eye" type="button" aria-label="Şifreyi göster veya gizle"><svg class="ico"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="pac-row">
+            <div class="pac-meta">
+              <span class="field-lbl">Sunucu Dosyaları (.ovpn)</span>
+              <span id="vpns-srv-hint" class="muted">Ülke klasörlerine .ovpn dosyalarınızı ekleyin.</span>
+            </div>
+            <div class="action-bar">
+              <button id="btn-vpns-folder" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-external"></use></svg><span>OpenVPN Klasörü</span></button>
+              <button id="btn-vpns-rescan" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-refresh"></use></svg><span>Yeniden Tara</span></button>
+            </div>
+          </div>
+          <p class="muted" style="font-size:12px;">Kullanıcı adı ve şifre yalnızca mevcut Windows kullanıcısına izinli <span class="mono">vpn\auth.txt</span> dosyasında saklanır. Nereden alacağınızı görmek için üstteki <strong>(i)</strong> simgesine tıklayın.</p>
+        </article>
+      </div>
+
+      <div class="modal-foot">
+        <button id="btn-vpns-guide-foot" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-info"></use></svg><span>Nasıl Alınır?</span></button>
+        <div class="grow"></div>
+        <button id="btn-vpns-save" class="btn btn-glass" type="button"><svg class="ico"><use href="#i-save"></use></svg><span>Kaydet</span></button>
+        <button id="btn-vpns-save-connect" class="btn btn-primary" type="button"><svg class="ico"><use href="#i-play"></use></svg><span>Kaydet ve Bağlan</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- (i) BİLGİ VE BAĞLANTI TANILAMA CAM MODALI -->
+  <div id="info-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+    <div class="modal-card glass-panel help-card">
+      <div class="modal-head">
+        <h3 id="info-modal-title">Nasıl bağlanırım?</h3>
+        <button id="btn-close-info" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-x"></use></svg><span>Kapat</span></button>
+      </div>
+      <div id="info-modal-body" class="help-body scroll-page"></div>
+    </div>
+  </div>
+
+  <!-- GENEL KÜÇÜK EYLEM MODALI (Hız Sınırı / Yeniden Adlandır / Hotspot Kapalı) -->
+  <div id="prompt-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
+    <div class="modal-card glass-panel modal-sm">
+      <div class="modal-head">
+        <h3 id="prompt-title">İşlem</h3>
+        <button id="btn-close-prompt" class="icon-btn" type="button" aria-label="Kapat"><svg class="ico"><use href="#i-x"></use></svg></button>
+      </div>
+      <div id="prompt-body" class="modal-body"></div>
+      <div id="prompt-foot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <!-- ALT TOAST BİLDİRİM ALANI -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
