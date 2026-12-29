@@ -53,6 +53,10 @@ nobind
 
 
 class TestSmartOpenVPN(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        self.enterContext(patch("system.openvpn.kill_all_openvpn", return_value=(True, "Test")))
+
     """Gerçek OpenVPN bağlamadan tüm Akıllı Bağlan, hata, puanlama ve Kill Switch akışlarını doğrular."""
 
     def test_01_empty_openvpn_folder_created_and_guided(self):
@@ -430,7 +434,9 @@ class TestSmartOpenVPN(unittest.TestCase):
             self.assertIn("mesaj", tray_res)
 
             # Acil kapatma eylemi sözleşmeye uymalı
-            kill_res = api.vpn_kill_all()
+            from unittest.mock import patch
+            with patch("api.kill_all_openvpn", return_value=(True, "Test")):
+                kill_res = api.vpn_kill_all()
             self.assertIn("ok", kill_res)
             self.assertIn("mesaj", kill_res)
             self.assertIn("veri", kill_res)

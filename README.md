@@ -14,12 +14,46 @@
 
 ---
 
+## 3.2.0 önizlemesi
+
+### Windows uygulamalarını yönlendirme
+
+1. Önceki Quantum Proxy örneğini sistem tepsisinden tamamen kapatın. Birden çok örneğin aynı Windows otomatik proxy ayarını yönetmesine izin vermeyin.
+2. **İnternet Yönetimi → Windows uygulamaları** bölümünü açın. Wi-Fi ve USB bağlantısı için **Yenile** ile adaptörleri kontrol edin. Bağdaştırıcı adı değişmiş olsa da donanım türü ve etkin IPv4 varsayılan rotası kullanılır. Aynı türde birden fazla uygun hat varsa seçim uygulanmaz.
+3. Chrome, Discord ve Steam için ayrı ayrı **Varsayılan**, **Wi-Fi** veya **Ethernet** seçin. Örneğin Chrome için Wi-Fi, Discord ve Steam için Ethernet belirleyin. **Yönlendirmeyi başlat** düğmesini kullanın ve Windows yönetici iznini onaylayın. Windows uygulamaları için hotspot açmanız, proxy portu girmeniz veya üstteki proxy sunucusunu başlatmanız gerekmez.
+4. Önceden açık oturumlarda uygulamayı yeniden başlatmak gerekebilir. Hat değiştirmek için **Durdur** düğmesini kullanın, tercihi değiştirip yeniden başlatın. Tercihler korunur, sanal adaptör yeniden başlatmada otomatik etkinleşmez.
+
+**Kapsam** — Uygulama modu Windows x64 üzerinde sing-box motoruyla geçici bir sanal adaptör oluşturur. İnternet trafiği adaptörden geçer. İşlem adı eşleşen TCP ve UDP akışları seçili fiziksel hatta gönderilir. Eşleşmeyen akışlar motorun otomatik belirlediği varsayılan hat üzerinden çıkar. Yerel ağlar kapsam dışındadır. Windows sistem DNS çözümleyicisinin sorguları her zaman uygulamayla aynı hattan çıkmayabilir. Uygulama seçimi gizlilik veya kesin ağ yalıtımı garantisi vermez.
+
+- Chrome için chrome.exe, Discord için Discord.exe, DiscordPTB.exe ve DiscordCanary.exe, Steam için steam.exe, steamwebhelper.exe ve steamservice.exe tanınır. Oyunlar ve bağımsız güncelleyiciler farklı işlemlerdir.
+- Uygulama modu çalışırken Quantum Proxy kendi yerel PC reklam proxy’sini duraklatır ve durdurulduğunda önceki tercihine döner. Başka bir kurumsal proxy varsa uygulamanın yerine proxy işlemi görülebilir.
+- OpenVPN bağlantısı ile uygulama modu birbirini dışlar. Hotspot Kill Switch ayrı olarak proxy istemcilerini korur. Uygulama modu bir VPN değildir. Bir hattın kesilmesi açık bağlantıları düşürebilir.
+- Ayrı çalıştırılan [sing-box 1.14.12](https://github.com/SagerNet/sing-box/releases/tag/v1.14.12) kendi lisansı kapsamındadır. Kaynaktan çalıştırırken önce python tools/fetch_engine.py komutuyla resmi Windows paketini hazırlayın. Arşiv ve motor SHA-256 denetiminden geçer. Kurulum paketinde motor bulunur. OpenVPN programı ve kişisel sunucu profilleri dahil değildir.
+
+### Proxy istemcileri
+
+HTTP, CONNECT ve SOCKS5 TCP yanında IPv4 UDP ASSOCIATE desteklenir. UDP için istemcinin SOCKS5 UDP desteği gerekir. Standart telefon HTTP proxy ayarı UDP iletmez. UDP oturumu TCP kontrol bağlantısına ve istemci adresine bağlıdır. Parçalanmış SOCKS paketleri, yerel hedefler ve IPv6 UDP adresleri desteklenmez. Oturum başına en fazla 64 uzak akış açılır. Yanıt alınmayan akışlar 90 saniyede kapatılır.
+
+**Proxy çıkışı** bölümü ayrı çalışır. Cihaz adresi, alan adı veya yerel proxy’ye ulaşan işlem adı için hat belirleyip kaydedin. VPN ve Kill Switch, fiziksel hat tercihinden önce gelir. Otomatik mod TCP bağlantı sürelerini, başarısızlıkları ve eşzamanlı bağlantı isteklerini kullanır. UDP aynı hedefe ait iletileri tek hatta tutar. Hatların tek bir indirmede hızlarını toplamaz.
+
+### Görünüm ve tanılama
+
+Genel Bakış son 60 hız örneğini ve günlük sayaçları gösterir. Cihazların sağ tık menüsü profil ve çıkış seçimini açar. Geçmiş ekranı 25 cihazı bir sayfada gösterir. Ayarlar içinde İngilizce menü önizlemesi bulunur. Ayrıntılı bölümler ve birçok hata mesajı henüz Türkçedir.
+
+İsteğe bağlı dış kontrol ipify üzerinden dış IPv4 ve IPv6 adreslerini okur, sistem çözücüsüne example.com sorar. DNS sızıntısı kanıtı oluşturmaz. Tanılama raporuna IP adresleri dahil edilmez. Tanılama ekranında son 10 VPN denemesi ve yerel güncelleme dosyası için imza denetimi vardır. Sadece geçerli, aynı sertifika ile imzalanmış, daha yeni bir Quantum Proxy paketi kabul edilir. İmzasız önizleme güven zinciri kuramaz. Doğrulama dosyayı çalıştırmaz.
+
+### Saklama ve testler
+
+Proxy parolası mevcut Windows hesabına bağlı DPAPI ile kaydedilir. Eski ayarlar ilk açılışta taşınır. Eski ZIP yedekler geriye dönük temizlenmez. Yeni yedekler proxy kimliğini ve yerel yönlendirme tercihlerini içermez. Geri yükleme yerel kimliği korur ve önceki verileri tarihli bir ZIP dosyasına kaydeder. Bu dosya cihaz bilgileri içerebilir.
+
+Python 3.12 ortamında bağımlılıkları güncellemek için `python -m pip install -r requirements.txt` kullanın. Yerel testler `python -B -m unittest discover -s tests`, geçici verilerle Edge arayüz testi `python -B tools/ui_smoke.py` ile çalışır. Dış bağlantı testi için PowerShell içinde `$env:QP_ONLINE_TESTS='1'` ayarlanır.
+
 ## 📖 Tanıtım
 
 **Quantum Proxy**, Windows için geliştirilmiş açık kaynaklı bir **ağ aracıdır**. Bilgisayarınızda yerel bir
 **HTTP ve SOCKS5 proxy sunucusu** çalıştırır; Windows Mobil Erişim Noktası (hotspot) üzerinden bağlanan
 cihazların trafiğini yönetmenizi, **reklam ve izleyici alan adlarını engellemenizi**, **DNS önbelleği** ile
-çözümleme hızını artırmanızı, **hız ve DNS/IP sızıntı testleri** yapmanızı ve **OpenVPN** bağlantılarınızı tek
+çözümleme hızını artırmanızı, **hız ve yerel rota kontrolleri** yapmanızı ve **OpenVPN** bağlantılarınızı tek
 bir modern arayüzden yönetmenizi sağlar.
 
 Arayüz, [pywebview](https://pywebview.flowrl.com/) ile yerel bir pencerede çalışan HTML/CSS/JS (`web/`)
@@ -50,7 +84,7 @@ uygulamasıdır; tüm veriler yalnızca sizin bilgisayarınızda tutulur.
 - 📱 **Cihaz yönetimi** — bağlı cihazları listeleme, marka tahmini, cihaz engelleme, hız limiti ve kota tanımlama
 - 📊 **Alan adı takibi ve istatistikler** — cihaz bazında trafik, alan adı istatistikleri, geçmiş
 - 🚀 **Hız testi** — indirme/yükleme ve gecikme ölçümü
-- 🔍 **Sızıntı testi** — VPN açıkken DNS / IP sızıntısı kontrolü
+- 🔍 **Yerel ağ denetimi** — TTL, VPN bağdaştırıcısı ve IPv6 varsayılan rotası. Harici DNS veya IP çıkışını doğrulamaz.
 - 🔐 **OpenVPN yönetimi** — `.ovpn` sunucu listesi, ülke bazlı akıllı bağlantı, sunucu puanlama, yönetici yetkili yardımcı servis
 - 🧹 **Gizlilik odaklı** — kişisel veriler depoya girmez; `.ovpn` dosyaları yorum satırlarından arındırılır
 - 🖥️ **Modern arayüz** — koyu/açık tema, sistem tepsisi, Windows koyu başlık çubuğu
@@ -66,7 +100,7 @@ quantum-proxy/
 ├── api.py                  # Arayüz ↔ Python köprüsü (QuantumAPI, {ok, mesaj, veri} sözleşmesi)
 ├── vpn_helper.py           # Yönetici yetkili OpenVPN yardımcı servisi (token korumalı)
 ├── chrome.py               # Windows 11 pencere çerçevesi: DWM koyu mod, başlık rengi, simge
-├── requirements.txt        # Çalışma zamanı bağımlılıkları (pywebview)
+├── requirements.txt        # Çalışma zamanı bağımlılıkları (pywebview, psutil)
 ├── kurulum.bat             # .venv oluşturur ve bağımlılıkları kurar
 ├── baslat.bat              # Uygulamayı başlatır
 ├── uygulama_yap.bat        # PyInstaller ile uygulama derler
@@ -90,7 +124,7 @@ quantum-proxy/
 │   ├── openvpn.py          #   OpenVPN süreç ve yönetim arayüzü
 │   ├── vpn_store.py / vpn_smart.py / vpn_probe.py / vpn_perm.py
 │   ├── speedtest.py        #   Hız testi
-│   ├── leakcheck.py        #   DNS/IP sızıntı testi
+│   ├── leakcheck.py        #   Yerel ağ kontrolü
 │   ├── netinfo.py          #   Ağ arayüzü ve hotspot bilgisi
 │   ├── winproxy.py         #   Windows sistem proxy ayarları
 │   ├── winint.py / shell.py

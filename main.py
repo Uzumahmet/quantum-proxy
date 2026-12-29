@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Quantum Proxy (v3.0) giriş noktası: pywebview yerel arayüz, DWM koyu başlık, WM_SETICON ve Win32 tepsi."""
+"""Quantum Proxy (v4.0) giriş noktası: pywebview yerel arayüz, DWM koyu başlık, WM_SETICON ve Win32 tepsi."""
 
 import atexit
 import ctypes
@@ -51,6 +51,46 @@ def _maybe_run_internal_cli() -> bool:
     if len(sys.argv) < 2:
         return False
     mode = sys.argv[1].strip().lower()
+    if mode == "--check-package":
+        import tempfile
+        from api import QuantumAPI
+        from core.engine import ProxyEngine
+        from system.app_routes import check, configuration
+        with tempfile.TemporaryDirectory() as temp:
+            sample = QuantumAPI(entry_script=ROOT_DIR/"main.py",engine=ProxyEngine(data_dir=Path(temp)))
+            import segno
+            if not segno.make("https://portal.example.org/",micro=False).png_data_uri().startswith("data:image/png"):
+                raise RuntimeError("QR bileşeni eksik")
+            from acme import client, challenges
+            from winrt.windows.networking.connectivity import NetworkInformation
+            from winrt.windows.networking.networkoperators import NetworkOperatorTetheringManager
+            from winrt.windows.foundation import Uri
+            from winrt.windows.foundation import collections
+            from winrt.windows.networking import HostName
+            if not HostName("192.168.137.1").canonical_name:
+                raise RuntimeError("Hotspot cihaz bileşeni eksik")
+            from core.guest_portal import dns
+            from core.portal_tls import x509
+            if not dns.message.make_query("localhost","A").to_wire() or not x509.DNSName("localhost"):
+                raise RuntimeError("DNS veya TLS bileşeni eksik")
+            if sample.snapshot()["guest"]["active"]:
+                raise RuntimeError("Misafir Ağı başlangıç durumu hatalı")
+            if not isinstance(sample.snapshot()["network"]["native"]["profiles"],dict):
+                raise RuntimeError("Uygulama profilleri eksik")
+            for asset in ("index.html","js/network.js","js/guests.js","js/panels.js","js/certificates.js","js/language.js","css/dashboard.css"):
+                if not (WEB_DIR/asset).is_file():
+                    raise RuntimeError(asset)
+            check(configuration({"sample-app.exe":"wifi","sample-two.exe":"ethernet"},
+                                {"wifi":"Wi-Fi","ethernet":"Ethernet 2"}))
+        return True
+    if mode == "--guest-gate":
+        from system.guest_session import helper
+        helper(sys.argv[2:])
+        return True
+    if mode == "--app-routes":
+        from system.app_routes import helper
+        helper(sys.argv[2:])
+        return True
     if mode == "--vpn-helper":
         from vpn_helper import run_helper_server
 
@@ -236,6 +276,16 @@ def main():
         # DWM başlık rengi ve WM_SETICON'ı hem hemen hem WinForms tema kurulumundan sonra uygula
         apply_win11_window_chrome(window, dark_mode=is_dark_boot)
         _register_session_end_hook()
+
+        if sys.argv[1:]==["--resume-portal"]:
+            def resume_portal():
+                result = api.guest_action("start")
+                if not result["ok"]:
+                    api._guest_notice("Erişim Portalı başlatılamadı. "+result["mesaj"])
+                    return
+                if not api.engine.running:
+                    api.start_proxy()
+            threading.Thread(target=resume_portal,daemon=True).start()
 
         def _reapply():
             time.sleep(0.25)

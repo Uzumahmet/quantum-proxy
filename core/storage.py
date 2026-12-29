@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """JSON kalıcı veri depolama ve eski domains.json/ayarlar için otomatik Quantum Proxy geçişi."""
 
+import tempfile
+from core.secrets_win import protect, reveal
 import datetime
 import json
 from pathlib import Path
@@ -31,6 +33,8 @@ DEFAULT_SETTINGS = {
     "vpn_auto_switch": False,
     "vpn_auto_reconnect": True,
     "vpn_locked_server": "",
+    "speedtest_light": False,
+    "proxy_requires_portal": True,
     "auto_start_on_launch": False,
     "tray_notifications": True,
     "ui_theme": "dark",
@@ -237,10 +241,23 @@ class Storage:
         loaded = self._read_json(self.settings_path, {})
         if isinstance(loaded, dict):
             merged.update(loaded)
+            if "auth_pass" in loaded:
+                self.save_settings(merged)
+            elif loaded.get("auth_dpapi"):
+                merged["auth_pass"] = reveal(loaded["auth_dpapi"])
         return merged
 
     def save_settings(self, data: dict):
-        self._write_json(self.settings_path, data)
+        data = dict(data)
+        if "auth_pass" in data:
+            data["auth_dpapi"] = protect(data.pop("auth_pass"))
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", dir=self.base_dir, delete=False) as out:
+            tmp = Path(out.name)
+            json.dump(data, out, ensure_ascii=False, indent=2)
+        try:
+            tmp.replace(self.settings_path)
+        finally:
+            tmp.unlink(missing_ok=True)
 
     def load_usage(self) -> dict:
         data = self._read_json(self.usage_path, {})

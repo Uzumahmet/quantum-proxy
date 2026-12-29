@@ -246,14 +246,14 @@ class LocalAdblockProxy:
             await c_writer.drain()
             return None
 
-        blocked, _ = self.engine.check_target_block(host, LOCAL_HOST)
+        blocked, _ = self.engine.pc_filter.check_domain_block(host, LOCAL_HOST)
         if blocked:
             c_writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 13\r\nConnection: close\r\n\r\nEngellendi.\r\n")
             await c_writer.drain()
             return None
 
         try:
-            t_reader, t_writer = await self.engine.open_target(host, port)
+            t_reader, t_writer = await self.engine.open_target(host, port, "127.0.0.1", c_writer)
         except Exception:
             c_writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n502 Bad Gateway")
             await c_writer.drain()
@@ -272,7 +272,7 @@ class LocalAdblockProxy:
             await c_writer.drain()
             return None
 
-        blocked, _ = self.engine.check_target_block(host, LOCAL_HOST)
+        blocked, _ = self.engine.pc_filter.check_domain_block(host, LOCAL_HOST)
         if blocked:
             c_writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 13\r\nConnection: close\r\n\r\nEngellendi.\r\n")
             await c_writer.drain()
@@ -286,7 +286,7 @@ class LocalAdblockProxy:
         raw_req = (f"{method} {path} {version}\r\n" + "\r\n".join(kept) + "\r\n\r\n").encode("latin-1", errors="replace")
 
         try:
-            t_reader, t_writer = await self.engine.open_target(host, port)
+            t_reader, t_writer = await self.engine.open_target(host, port, "127.0.0.1", c_writer)
         except Exception:
             c_writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n502 Bad Gateway")
             await c_writer.drain()

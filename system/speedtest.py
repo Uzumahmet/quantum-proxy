@@ -113,12 +113,13 @@ class SpeedTestRunner:
         except Exception:
             pass
 
-    def get_snapshot(self) -> dict:
+    def get_snapshot(self, light=False) -> dict:
         with self._lock:
             snap = dict(self._state)
             snap["dl_samples"] = list(self._state.get("dl_samples", []))
             snap["ul_samples"] = list(self._state.get("ul_samples", []))
-            snap["history"] = [dict(h) for h in self._history]
+            if not light or not snap.get("running"):
+                snap["history"] = [dict(h) for h in self._history]
             return snap
 
     def clear_history(self):
@@ -131,7 +132,7 @@ class SpeedTestRunner:
     def cancel(self):
         self._cancel_evt.set()
 
-    def start(self, via_vpn: bool = False, route_label: str = "Doğrudan bağlantı") -> tuple[bool, str]:
+    def start(self, via_vpn: bool = False, route_label: str = "Doğrudan bağlantı", light=False) -> tuple[bool, str]:
         with self._lock:
             if self._state["running"]:
                 return False, "Hız testi zaten çalışıyor."
@@ -147,6 +148,7 @@ class SpeedTestRunner:
                 "download_mbps": 0.0,
                 "upload_mbps": 0.0,
                 "server_loc": "",
+                "light": light,
                 "route_label": route_label or ("VPN üzerinden" if via_vpn else "Doğrudan bağlantı"),
                 "quality": "",
                 "dl_samples": [],
@@ -156,7 +158,7 @@ class SpeedTestRunner:
             }
         self._thread = threading.Thread(
             target=self._run_worker,
-            args=(bool(via_vpn), route_label),
+            args=(bool(via_vpn), route_label, bool(light)),
             daemon=True,
         )
         self._thread.start()
@@ -418,7 +420,7 @@ class SpeedTestRunner:
             final_mbps = (end_b * 8.0) / max(0.1, t_end - t_start) / 1_000_000.0
         return round(max(0.0, final_mbps), 2)
 
-    def _run_worker(self, via_vpn: bool, route_label: str):
+    def _run_worker(self, via_vpn: bool, route_label: str, light=False):
         try:
             # 1) Ping & Jitter
             ping_ms, jitter_ms, server_loc = self._measure_ping()
@@ -435,7 +437,7 @@ class SpeedTestRunner:
             )
 
             # 2) Download
-            dl_mbps = self._measure_download()
+            dl_mbps = self._measure_download(streams=1) if light else self._measure_download()
             if self._cancel_evt.is_set():
                 self._update(running=False, phase="cancelled", phase_label="Hız testi iptal edildi", live_mbps=0.0)
                 return
@@ -458,7 +460,7 @@ class SpeedTestRunner:
             )
 
             # 3) Upload
-            ul_mbps = self._measure_upload()
+            ul_mbps = self._measure_upload(streams=1) if light else self._measure_upload()
             if self._cancel_evt.is_set():
                 self._update(running=False, phase="cancelled", phase_label="Hız testi iptal edildi", live_mbps=0.0)
                 return
@@ -473,6 +475,7 @@ class SpeedTestRunner:
                 "download_mbps": dl_mbps,
                 "upload_mbps": ul_mbps,
                 "via_vpn": bool(via_vpn),
+                "light": light,
                 "route_label": route_label or ("VPN üzerinden" if via_vpn else "Doğrudan bağlantı"),
                 "server_loc": server_loc,
                 "quality": quality,

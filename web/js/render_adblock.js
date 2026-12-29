@@ -250,42 +250,8 @@ export function renderAdblock(snap) {
   const lbl = document.getElementById("ab-toggle-lbl");
   if (lbl) lbl.textContent = isOn ? "Koruma Açık" : "Koruma Kapalı";
 
-  const localEnabled = Boolean(ab.local_pc_enabled);
-  const localActive = Boolean(ab.local_pc_active);
-  const localPort = Number(ab.local_pc_port || 0);
-  const localChk = document.getElementById("ab-local-pc-toggle");
-  if (localChk && localChk.checked !== localEnabled) localChk.checked = localEnabled;
-
-  const localCard = document.getElementById("ab-local-pc-card");
-  if (localCard) localCard.classList.toggle("is-off", !(isOn && localEnabled));
-
-  const localPill = document.getElementById("ab-local-pill");
-  const localBadge = document.getElementById("ab-local-state-badge");
-  if (isOn && localActive) {
-    if (localPill) { localPill.textContent = "Bu Bilgisayar: Aktif"; localPill.className = "badge badge-cyan"; }
-    if (localBadge) { localBadge.textContent = localPort ? `Aktif (127.0.0.1:${localPort})` : "Aktif"; localBadge.className = "badge badge-cyan"; }
-  } else if (isOn && localEnabled) {
-    if (localPill) { localPill.textContent = "Bu Bilgisayar: Açık"; localPill.className = "badge badge-cyan"; }
-    if (localBadge) { localBadge.textContent = "Etkin"; localBadge.className = "badge badge-cyan"; }
-  } else if (!isOn && localEnabled) {
-    if (localPill) { localPill.textContent = "Bu Bilgisayar: Beklemede"; localPill.className = "badge badge-muted"; }
-    if (localBadge) { localBadge.textContent = "Ana koruma kapalı"; localBadge.className = "badge badge-muted"; }
-  } else {
-    if (localPill) { localPill.textContent = "Bu Bilgisayar: Kapalı"; localPill.className = "badge badge-muted"; }
-    if (localBadge) { localBadge.textContent = "Kapalı"; localBadge.className = "badge badge-muted"; }
-  }
-
   const desc = document.getElementById("ab-stage-desc");
-  if (desc) {
-    if (!isOn) {
-      desc.textContent = "Koruma kapalı. Bu bilgisayarda ve bağlı cihazlarda reklamlar, açılır pencereler ve takipçiler görünebilir.";
-    } else if (localEnabled) {
-      desc.textContent = "Bu bilgisayarda ve bağlı cihazlarda reklam, açılır pencere ve takipçiler engelleniyor; YouTube videoları ve temel servisler korunur.";
-    } else {
-      desc.textContent = "Yalnızca bağlı cihazlardaki reklamlar engelleniyor. Bu bilgisayarı da korumak için aşağıdaki anahtarı açın.";
-    }
-  }
-
+  if (desc) desc.textContent = isOn ? "Bağlı cihazlarda proxy ve portal DNS filtreleri açık." : "Bağlı cihazlarda reklam filtresi kapalı.";
   animateCounter(document.getElementById("ab-today-count"), "today", ab.today_count || 0);
   animateCounter(document.getElementById("ab-total-count"), "total", ab.total_count || 0);
 
@@ -347,4 +313,29 @@ export function renderAdblock(snap) {
     impDesc.textContent = "";
     btnClear.classList.add("hidden");
   }
+}
+
+export function renderLocal(snap) {
+  const ab = snap.adblock;
+  const localEnabled = Boolean(ab.local_pc_enabled);
+  const localActive = Boolean(ab.local_pc_active);
+  const localPort = Number(ab.local_pc_port || 0);
+  const localChk = document.getElementById("ab-local-pc-toggle");
+  if (localChk && localChk.checked !== localEnabled) localChk.checked = localEnabled;
+
+  const localCard = document.getElementById("ab-local-pc-card");
+  if (localCard) localCard.classList.toggle("is-off", !localEnabled);
+
+  const localPill = document.getElementById("ab-local-pill");
+  const localBadge = document.getElementById("ab-local-state-badge");
+  if (localActive) {
+    if (localPill) { localPill.textContent = "Bu Bilgisayar: Aktif"; localPill.className = "badge badge-cyan"; }
+    if (localBadge) { localBadge.textContent = localPort ? `Aktif (127.0.0.1:${localPort})` : "Aktif"; localBadge.className = "badge badge-cyan"; }
+  } else if (localEnabled) {
+    if (localBadge) { localBadge.textContent = snap.network?.native?.active ? "Yönlendirme sırasında duraklatıldı" : "Beklemede"; localBadge.className = "badge badge-muted"; }
+  } else {
+    if (localPill) { localPill.textContent = "Bu Bilgisayar: Kapalı"; localPill.className = "badge badge-muted"; }
+    if (localBadge) { localBadge.textContent = "Kapalı"; localBadge.className = "badge badge-muted"; }
+  }
+
 }

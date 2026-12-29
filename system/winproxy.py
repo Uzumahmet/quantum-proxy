@@ -207,7 +207,8 @@ class WindowsSystemProxy:
             else:
                 ok = _apply_wininet_options(_PROXY_TYPE_DIRECT, autoconfig_url="")
 
-            self._clear_backup()
+            if ok:
+                self._clear_backup()
             return ok, ("Windows sistem proxy ayarı geri yüklendi." if ok else "Sistem proxy ayarı geri yüklenemedi.")
 
     def cleanup_stale_if_needed(self):

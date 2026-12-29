@@ -183,7 +183,7 @@ async def _handle_connect(engine, c_reader, c_writer, client_ip: str, target_uri
     engine.domains.record_connection(client_ip, host)
     engine.stats.add_log(client_ip, f"{host}:{port}", "HTTPS")
     try:
-        t_reader, t_writer = await engine.open_target(host, port)
+        t_reader, t_writer = await engine.open_target(host, port, client_ip, c_writer)
     except Exception:
         c_writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n502 Bad Gateway")
         await c_writer.drain()
@@ -222,7 +222,7 @@ async def _handle_plain_http(engine, c_reader, c_writer, client_ip: str, method:
 
     engine.stats.add_log(client_ip, f"{host}:{port}", "HTTP")
     try:
-        t_reader, t_writer = await engine.open_target(host, port)
+        t_reader, t_writer = await engine.open_target(host, port, client_ip, c_writer)
     except Exception:
         c_writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n502 Bad Gateway")
         await c_writer.drain()

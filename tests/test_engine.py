@@ -2,6 +2,7 @@
 """Arayüzsüz ProxyEngine, hotspot algılama, alt ağ filtresi ve canlı rebind birim testleri."""
 
 import ipaddress
+import os
 import socket
 import subprocess
 import tempfile
@@ -57,6 +58,7 @@ class TestHotspotProxyEngine(unittest.TestCase):
             self.assertTrue(hs["ip"])
             self.assertTrue(hs["subnet"].endswith("/24"))
 
+    @unittest.skipUnless(os.getenv("QP_ONLINE_TESTS") == "1", "Harici bağlantı")
     def test_02_http_and_socks5_curl_on_hotspot_ip(self):
         """(a) Hotspot IP'si üzerinden HTTP (CONNECT) ve SOCKS5 ile https://example.com testini doğrular."""
         r_http = subprocess.run(
@@ -113,6 +115,7 @@ class TestHotspotProxyEngine(unittest.TestCase):
 
     def test_05_device_rename_and_static_ip_suggestion(self):
         """Kullanıcı adlandırması (devices.json) ve çakışmasız statik IP önerisini doğrular."""
+        self.engine.stats.ensure_device(self.bind_ip, "Aktif")
         self.engine.rename_device(self.bind_ip, "Oturma Odası Tableti")
         snaps = self.engine.stats.get_device_snapshots(include_self=True)
         me = next((d for d in snaps if d["ip"] == self.bind_ip), None)

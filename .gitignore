@@ -21,6 +21,9 @@ dist/
 build/
 release/
 *.spec
+!QuantumProxy.spec
+build_installer_stage/
+build_installer_work/
 *.egg-info/
 *.exe
 *.msi
@@ -93,3 +96,10 @@ $RECYCLE.BIN/
 .vscode/
 .idea/
 *.swp
+guests.json
+portal.dat
+portal.new
+pc_filter/
+*.pem
+*.key
+portal_certs/

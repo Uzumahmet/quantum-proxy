@@ -36,6 +36,10 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 REM 2) PyInstaller kontrolu (yalnizca derleme araci, uygulama icinde Python gerekmez)
+".venv\Scripts\python.exe" -c "import segno, winrt.windows.networking.networkoperators, acme.client, dns.resolver, cryptography.x509, psutil, webview" >nul 2>&1
+if errorlevel 1 (
+    ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto :fail
+)
 ".venv\Scripts\python.exe" -c "import PyInstaller" >nul 2>&1
 if errorlevel 1 (
     echo [2/5] PyInstaller kuruluyor ^(yalnizca ilk seferde gerekir^)...
@@ -72,6 +76,9 @@ if exist "%OUT_DIR%" (
 )
 
 echo [3/5] QuantumProxy.exe derleniyor ^(biraz surebilir^)...
+if not exist "build\route-engine\sing-box-1.14.12-windows-amd64\sing-box.exe" (
+    ".venv\Scripts\python.exe" tools\fetch_engine.py || goto :fail
+)
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean "QuantumProxy.spec"
 if errorlevel 1 (
     echo [HATA] PyInstaller derlemesi basarisiz oldu.

@@ -15,6 +15,8 @@ let selectedIp = null; // cihaz IP'si veya ALL_KEY ("Tüm cihazlar")
 let chartSpan = 7;     // 7 | 30
 let lastUsage = null;
 let lastSig = "";
+let pageIndex = 0;
+const PAGE_SIZE = 25;
 
 function formatBytes(num) {
   const n = Number(num || 0);
@@ -44,6 +46,12 @@ function stateMeta(dev) {
 }
 
 export function initHistory({ api, applySnap, openPromptModal }) {
+  for (const [id,delta] of [["usage-prev",-1],["usage-next",1]]) {
+    document.getElementById(id).onclick = () => {
+      pageIndex += delta;
+      renderHistory({usage:lastUsage});
+    };
+  }
   const btnCsv = document.getElementById("btn-usage-csv");
   const btnClear = document.getElementById("btn-usage-clear");
   const btn7 = document.getElementById("usage-span-7");
@@ -306,8 +314,15 @@ export function renderHistory(snap) {
     selectedIp = devices.length > 1 ? ALL_KEY : devices[0].ip;
   }
 
+  const pages = Math.ceil(devices.length/PAGE_SIZE);
+  pageIndex = Math.max(0,Math.min(pageIndex,pages-1));
+  const visible = devices.slice(pageIndex*PAGE_SIZE,(pageIndex+1)*PAGE_SIZE);
+  document.getElementById("usage-pages").classList.toggle("hidden",pages <= 1);
+  document.getElementById("usage-number").textContent = (pageIndex+1)+" / "+pages;
+  document.getElementById("usage-prev").disabled = !pageIndex;
+  document.getElementById("usage-next").disabled = pageIndex+1 >= pages;
   const sig = JSON.stringify([
-    usage.totals,
+    pageIndex, usage.totals,
     devices.map((d) => [d.ip, d.name, d.state, d.active_conns, d.device_type, d.share_pct, d.today, d.week, d.month, d.total]),
   ]);
   if (sig === lastSig) {
@@ -339,12 +354,12 @@ export function renderHistory(snap) {
   // Anahtarlı DOM fark güncellemesi
   const existing = new Map();
   for (const child of list.children) existing.set(child.dataset.ip, child);
-  const keep = new Set(devices.map((d) => d.ip));
+  const keep = new Set(visible.map((d) => d.ip));
   for (const [ip, node] of existing.entries()) {
     if (!keep.has(ip)) node.remove();
   }
 
-  devices.forEach((dev, idx) => {
+  visible.forEach((dev, idx) => {
     let row = existing.get(dev.ip);
     if (!row) row = buildUsageRow(dev);
     patchUsageRow(row, dev);

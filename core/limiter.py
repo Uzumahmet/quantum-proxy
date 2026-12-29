@@ -57,6 +57,11 @@ class LimiterManager:
 
     async def throttle(self, ip: str, num_bytes: int):
         """Cihaz için etkin hız sınırı varsa akışı yavaşlatır."""
+        if getattr(self,"account_policy",None):
+            policy = self.account_policy(ip,num_bytes)
+            if policy and policy[1].get("speed"):
+                limiter = self._limiters.setdefault("user-"+policy[0],AsyncRateLimiter())
+                await limiter.consume(num_bytes,policy[1]["speed"])
         limit = self.get_effective_limit(ip)
         if limit > 0:
             limiter = self._limiters.setdefault(ip, AsyncRateLimiter())

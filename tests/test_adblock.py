@@ -356,12 +356,12 @@ class TestAdblockAndBrand(unittest.TestCase):
             self.assertIn("return 'DIRECT';", pac_txt)
 
             # 2) Bilinen reklam alt alan adı (CONNECT) 403 Forbidden ile engellenmeli ve sayacı artırmalı
-            before = engine.access.get_adblock_snapshot()["today_count"]
+            before = engine.pc_filter.get_adblock_snapshot()["today_count"]
             with socket.create_connection(("127.0.0.1", proxy.port), timeout=3.0) as s:
                 s.sendall(b"CONNECT googleads.g.doubleclick.net:443 HTTP/1.1\r\nHost: googleads.g.doubleclick.net:443\r\n\r\n")
                 resp = s.recv(1024).decode("utf-8", errors="replace")
             self.assertIn("403 Forbidden", resp)
-            after = engine.access.get_adblock_snapshot()["today_count"]
+            after = engine.pc_filter.get_adblock_snapshot()["today_count"]
             self.assertEqual(after, before + 1)
 
             # 3) Kendi kendine sonsuz döngü (self-loop) engellenmeli

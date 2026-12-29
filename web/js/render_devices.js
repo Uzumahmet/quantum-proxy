@@ -123,6 +123,34 @@ async function doToggleExempt(ip, exempt) {
   showToast(res.mesaj, res.ok ? (exempt ? "info" : "success") : "error");
 }
 
+function openProfile(dev) {
+  const select = document.createElement("select");
+  select.className = "input";
+  select.setAttribute("aria-label","Cihaz profili");
+  for (const [id,name] of Object.entries({
+    standard:"Standart · hız ve günlük kota sınırsız",
+    guest:"Misafir · 10 Mbps · 2 GB/gün",
+    saving:"Tasarruf · 5 Mbps · 1 GB/gün",
+    tv:"Televizyon · 25 Mbps · 10 GB/gün",
+  })) select.add(new Option(name,id));
+  ctxRefs.openPromptModal({
+    title: "Cihaz profili — " + dev.primary_name,
+    confirmText: "Uygula",
+    buildBody: container => {
+      const info = document.createElement("p");
+      info.textContent = "Aylık kota, erişim saatleri ve reklam tercihleri korunur. Özel değerler için Hız ve Kota seçeneklerini kullanın.";
+      container.append(select,info);
+    },
+    onConfirm: async () => {
+      const res = await ctxRefs.api.apply_device_profile(dev.ip,select.value);
+      if (!res.ok) return res.mesaj;
+      ctxRefs.applySnap(res.veri);
+      showToast(res.mesaj,"success");
+      return null;
+    },
+  });
+}
+
 function openLimitModal(dev) {
   if (!dev) return;
   ctxRefs.openPromptModal({
@@ -283,6 +311,15 @@ function showContextMenu(evt, dev) {
     dev.status !== "Engelli" && { icon: "i-blocked", text: "Engelle", danger: true, fn: () => doBlock(dev.ip) },
     dev.status === "Engelli" && { icon: "i-check", text: "Engeli Kaldır", fn: () => doUnblock(dev.ip) },
     { sep: true },
+    { icon: "i-wifi", text: "İnternet Çıkışını Seç...", fn: () => {
+      document.querySelector('[data-page="network"]').click();
+      const kind = document.getElementById("net-kind");
+      kind.value = "devices";
+      kind.dispatchEvent(new Event("change"));
+      document.getElementById("net-target").value = dev.ip;
+      setTimeout(() => document.getElementById("net-line").focus(),180);
+    } },
+    { icon: "i-star", text: "Cihaz Profili...", fn: () => openProfile(dev) },
     { icon: "i-gauge", text: "Hız Sınırı Ayarla...", fn: () => openLimitModal(dev) },
     { icon: "i-activity", text: "Veri Kotası Ayarla...", fn: () => openQuotaModal(dev) },
     dev.pause?.paused

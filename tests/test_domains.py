@@ -124,7 +124,9 @@ class TestDomainMonitoringAndBlocking(unittest.TestCase):
 
             orig_open = eng.open_target
 
-            async def _fake_open(host, port):
+            async def _fake_open(host, port, client_ip, client_writer):
+                self.assertEqual(client_ip, "127.0.0.1")
+                self.assertEqual(client_writer.get_extra_info("peername")[0], client_ip)
                 if host.endswith("ornek-hedef.invalid"):
                     return await orig_open("127.0.0.1", tgt_port)
                 return await orig_open(host, port)

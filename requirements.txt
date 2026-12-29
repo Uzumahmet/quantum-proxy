@@ -1,1 +1,12 @@
 pywebview>=5.3
+psutil>=6.0
+dnspython>=2.7,<3
+cryptography>=43
+acme==5.12.1
+requests>=2.32,<3
+winrt-Windows.Networking.NetworkOperators; sys_platform == "win32"
+winrt-Windows.Networking.Connectivity; sys_platform == "win32"
+winrt-Windows.Networking; sys_platform == "win32"
+winrt-Windows.Foundation; sys_platform == "win32"
+winrt-Windows.Foundation.Collections; sys_platform == "win32"
+segno>=1.6,<2

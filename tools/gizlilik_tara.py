@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Çalışma zamanında oluşan ve kişisel veri içeren dosyalar asla depoya/pakete girmemelidir.
 BAD_NAMES = {
     "auth.txt", "helper_token.txt", "helper.json", "settings.json",
-    "devices.json", "device_cache.json", "usage.json", "domain_stats.json",
+    "account.dat", "duckdns.dat", "pending.dat", "unlock.dat", "portal.dat", "portal.new", "guests.json", "devices.json", "device_cache.json", "usage.json", "domain_stats.json",
     "blocked.json", "blocked_meta.json", "approved.json", "blocked_domains.json",
     "domain_groups.json", "custom_domains.json", "whitelist.json", "adblock.json",
     "history.json", "scores.json", "winproxy_backup.json", ".env",
@@ -63,6 +63,14 @@ def main():
         if _is_skipped(rel):
             continue
         top = rel.parts[0].lower() if rel.parts else ""
+        # Exact public certifi trust bundle only. Any change requires another review.
+        if rel.as_posix() == "_internal/certifi/cacert.pem":
+            import hashlib
+            if hashlib.sha256(p.read_bytes()).hexdigest() == "bb92c6ac31c92f4f553bffd6bf093db02c858c23e111b0b4df9bafa3fdbe00d1":
+                continue
+        if "portal_certs" in rel.parts:
+            bad_files.append(str(rel))
+            continue
         if p.name.lower() in BAD_NAMES or p.suffix.lower() in BAD_SUFFIXES:
             bad_files.append(str(rel))
             continue

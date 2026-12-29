@@ -16,13 +16,24 @@ function setErr(inputId, errId, msg) {
 export function initSettings({ api, getSnap, applySnap, openPromptModal }) {
   // Sol bölüm hızlı atlama düğmeleri
   const tocBtns = document.querySelectorAll(".toc-btn");
-  tocBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      tocBtns.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById(btn.dataset.sec)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  });
+  const local = ["sec-appearance","sec-win","sec-backup"];
+  function selectSection(id) {
+    const pc = local.includes(id);
+    for (const btn of tocBtns) {
+      const hidden = local.includes(btn.dataset.sec) !== pc;
+      btn.hidden = hidden;
+      btn.classList.toggle("active", btn.dataset.sec === id);
+      document.getElementById(btn.dataset.sec).hidden = hidden;
+    }
+    document.getElementById("settings-local").setAttribute("aria-pressed",pc);
+    document.getElementById("settings-network").setAttribute("aria-pressed",!pc);
+    if (id !== "sec-tls") document.getElementById("cert-form").elements.token.value = "";
+    document.getElementById(id).scrollIntoView({block:"start"});
+  }
+  tocBtns.forEach(btn => btn.onclick = () => selectSection(btn.dataset.sec));
+  document.getElementById("settings-local").onclick = () => selectSection("sec-appearance");
+  document.getElementById("settings-network").onclick = () => selectSection("sec-tls");
+  selectSection("sec-appearance");
 
   // 0. Görünüm (Açık / Koyu Tema)
   const applyThemeChoice = async (mode) => {
@@ -128,6 +139,7 @@ export function initSettings({ api, getSnap, applySnap, openPromptModal }) {
       showToast(res.mesaj, "warning");
       return;
     }
+    passInp.value = "";
     if (res.veri) applySnap(res.veri);
     showToast(res.mesaj, "success");
   };
@@ -135,7 +147,7 @@ export function initSettings({ api, getSnap, applySnap, openPromptModal }) {
   authChk?.addEventListener("change", commitAuth);
   document.getElementById("btn-save-auth")?.addEventListener("click", commitAuth);
 
-  // 5. TTL ve Sızıntı Kontrolü + Tek Tıkla TTL 65 / Orijinal 128
+  // 5. TTL ve Rota Kontrolü + Tek Tıkla TTL 65 / Orijinal 128
   const btnFixTtl = document.getElementById("btn-fix-ttl65");
   btnFixTtl?.addEventListener("click", async () => {
     setBtnBusy(btnFixTtl, true, "Uygulanıyor...");
@@ -184,6 +196,16 @@ export function initSettings({ api, getSnap, applySnap, openPromptModal }) {
     showToast(res.mesaj, res.ok ? "success" : "error");
   });
 
+  document.getElementById("set-speedtest-light").onchange = async e => {
+    const res = await api.set_speedtest_light(e.target.checked);
+    if (res.veri) applySnap(res.veri);
+    showToast(res.mesaj,res.ok ? "success" : "error");
+  };
+  document.getElementById("set-portal-required").onchange = async e => {
+    const res = await api.set_proxy_requires_portal(e.target.checked);
+    if (res.veri) applySnap(res.veri);
+    showToast(res.mesaj,res.ok ? "success" : "error");
+  };
   const autoStartChk = document.getElementById("set-auto-start");
   autoStartChk?.addEventListener("change", async () => {
     const res = await api.set_auto_start_on_launch(autoStartChk.checked);
@@ -257,8 +279,7 @@ export function initSettings({ api, getSnap, applySnap, openPromptModal }) {
 }
 
 export function jumpToLeakSection() {
-  document.querySelectorAll(".toc-btn").forEach((b) => b.classList.toggle("active", b.dataset.sec === "sec-leak"));
-  document.getElementById("sec-leak")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.querySelector('[data-sec="sec-leak"]').click();
 }
 
 function hydrateIfUnfocused(id, value) {
@@ -276,7 +297,7 @@ export function renderSettings(snap) {
   hydrateIfUnfocused("set-socks-port", s.socks_port);
   hydrateIfUnfocused("set-global-speed", s.global_speed_limit_mbps);
   hydrateIfUnfocused("set-auth-user", s.auth_user);
-  hydrateIfUnfocused("set-auth-pass", s.auth_pass);
+  document.getElementById("set-auth-pass").placeholder = s.has_saved_password ? "Kayıtlı • değiştirmek için yazın" : "Şifre";
 
   document.getElementById("set-http-port").disabled = snap.running;
   document.getElementById("set-socks-port").disabled = snap.running;
@@ -307,6 +328,8 @@ export function renderSettings(snap) {
   document.getElementById("set-auth-enabled").checked = Boolean(s.auth_enabled);
   document.getElementById("set-startup").checked = Boolean(s.startup_enabled);
   const autoStartChk = document.getElementById("set-auto-start");
+  document.getElementById("set-speedtest-light").checked = !!s.speedtest_light;
+  document.getElementById("set-portal-required").checked = !!s.proxy_requires_portal;
   if (autoStartChk) autoStartChk.checked = Boolean(s.auto_start_on_launch);
   const trayNotifChk = document.getElementById("set-tray-notif");
   if (trayNotifChk) trayNotifChk.checked = Boolean(s.tray_notifications);
@@ -317,6 +340,14 @@ export function renderSettings(snap) {
 
   // Sızıntı & TTL sonuçları
   const l = snap.leaks;
+  if (l?.failed) {
+    for (const id of ["leak-ttl4","leak-ttl6","leak-vpn","leak-v6"]) {
+      const el = document.getElementById(id);
+      el.textContent = "Doğrulanamadı";
+      el.className = "leak-v warn";
+    }
+    document.getElementById("leak-fix-box").classList.add("hidden");
+  }
   if (l && l.checked) {
     const t4 = document.getElementById("leak-ttl4");
     t4.textContent = l.ipv4_ttl !== null ? String(l.ipv4_ttl) : "Okunamadı";
@@ -331,7 +362,7 @@ export function renderSettings(snap) {
     vpn.className = `leak-v ${l.vpn_active ? "ok" : ""}`;
 
     const v6 = document.getElementById("leak-v6");
-    v6.textContent = l.ipv6_exit ? "Algılandı (Sadece IPv4 önerilir)" : "Sızıntı algılanmadı";
+    v6.textContent = l.ipv6_exit ? "Algılandı (Sadece IPv4 önerilir)" : "Varsayılan rota görülmedi";
     v6.className = `leak-v ${l.ipv6_exit ? "warn" : "ok"}`;
 
     latestFixCmd = l.fix_cmd || "";

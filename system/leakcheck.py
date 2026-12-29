@@ -60,6 +60,8 @@ def _detect_active_vpn() -> tuple[bool, str]:
 
 
 def _matches_vpn(adapter: str, desc: str) -> bool:
+    if adapter.lower().endswith(" quantumapps"):
+        return False
     combined = f"{adapter} {desc}".lower()
     return any(key in combined for key in _VPN_KEYWORDS)
 

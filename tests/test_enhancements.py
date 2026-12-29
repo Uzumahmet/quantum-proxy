@@ -28,6 +28,10 @@ def _free_port() -> int:
 
 
 class TestEnhancements(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        self.enterContext(patch("api.QuantumAPI.sync_local_pc_adblock", return_value=(True, "Test")))
+
     """Tüm yeni proxy/VPN iyileştirmelerini çalışan sistemi bozmadan doğrular."""
 
     def test_01_dns_cache_hit_miss_ttl_and_clear(self):
@@ -197,6 +201,80 @@ class TestEnhancements(unittest.TestCase):
             self.assertGreaterEqual(len(snap["speed_history"]), 5)
             dev = next(d for d in snap["devices"] if d["ip"] == "192.168.137.70")
             self.assertGreaterEqual(len(dev["speed_history"]), 5)
+
+    def test_restore_write_failure_rolls_back(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            original = base / "devices.json"
+            original.write_text('{"test":"old"}')
+            archive = base / "import.zip"
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("devices.json", '{"test":"new"}')
+                z.writestr("approved.json", '[]')
+            replace = Path.replace
+
+            def fail_second(path, target):
+                if target.name == "approved.json":
+                    raise OSError("Test")
+                return replace(path, target)
+
+            with patch.object(Path, "replace", fail_second):
+                self.assertFalse(import_backup_zip(base, archive)[0])
+            self.assertEqual(original.read_text(), '{"test":"old"}')
+            self.assertFalse((base / "approved.json").exists())
+
+    def test_support_report_privacy(self):
+        from core.diagnostics import report
+        data = report(dict(network={"lines":{"wifi":"private"},"vpn":False},
+                           devices=[{"name":"private"}], leaks={"vpn_name":"private"},
+                           running=True, settings={"auth_pass":"private"}))
+        self.assertNotIn("private", str(data))
+        self.assertIsNone(data["ipv6_route"])
+
+    def test_profile_persistence(self):
+        from core.profiles import apply_profile
+        with tempfile.TemporaryDirectory() as tmp:
+            ip = "192.168.137.55"
+            eng = ProxyEngine(data_dir=Path(tmp))
+            eng.controls.set_quota(ip, 0, 75)
+            apply_profile(eng, ip, "guest")
+            eng = ProxyEngine(data_dir=Path(tmp))
+            self.assertEqual(eng.limiter.get_device_limit(ip), 10)
+            self.assertEqual(eng.controls.get_quota(ip), {"daily_gb":2, "monthly_gb":75})
+
+    def test_failed_diagnostics(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            api = QuantumAPI(entry_script=ROOT_DIR / "main.py", engine=ProxyEngine(data_dir=Path(tmp)))
+            api._leaks.update(checked=True, last_success=123)
+            with patch("api.check_ttl_and_leaks", side_effect=OSError):
+                state = api._run_leak_check_sync()
+            self.assertFalse(state["checked"])
+            self.assertEqual(state["last_success"], 123)
+
+    def test_protected_proxy_password(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            path = base / "settings.json"
+            path.write_text(json.dumps({"auth_pass": "dummy_secret", "auth_enabled": True}))
+            eng = ProxyEngine(data_dir=base)
+            self.assertNotIn("dummy_secret", path.read_text())
+            self.assertEqual(ProxyEngine(data_dir=base).auth_pass, "dummy_secret")
+            api = QuantumAPI(entry_script=ROOT_DIR / "main.py", engine=eng)
+            self.assertNotIn("dummy_secret", json.dumps(api.snapshot()))
+            archive = base / "out.zip"
+            self.assertTrue(export_backup_zip(base, archive)[0])
+            with zipfile.ZipFile(archive) as z:
+                self.assertNotIn(b"auth_", z.read("settings.json"))
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("settings.json", '{"auth_pass":"legacy","auth_enabled":false}')
+            self.assertTrue(import_backup_zip(base, archive)[0])
+            self.assertEqual(ProxyEngine(data_dir=base).auth_pass, "dummy_secret")
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("settings.json", '{"http_port": -1}')
+            self.assertFalse(import_backup_zip(base, archive)[0])
 
     def test_08_backup_zip_roundtrip_and_security(self):
         with tempfile.TemporaryDirectory() as src_dir, tempfile.TemporaryDirectory() as dst_dir:

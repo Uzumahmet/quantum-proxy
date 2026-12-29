@@ -54,30 +54,35 @@ function qualityBadgeClass(q) {
   return "badge-danger";
 }
 
-function stopFastPoll() {
-  if (fastTimer) {
-    clearInterval(fastTimer);
-    fastTimer = null;
-  }
+let polling = false, generation = 0, lastView = "";
+const visible = () => !document.hidden && document.getElementById("page-speedtest").classList.contains("active");
+
+export function stopFastPoll() {
+  generation++;
+  clearTimeout(fastTimer);
+  fastTimer = null;
 }
 
 function startFastPoll() {
-  if (fastTimer) return;
-  fastTimer = setInterval(async () => {
-    if (!apiRef?.speedtest_status) return;
+  if (fastTimer || polling || !visible()) return;
+  const epoch = generation;
+  fastTimer = setTimeout(async () => {
+    fastTimer = null;
+    if (!visible() || epoch !== generation) return;
+    polling = true;
     try {
       const res = await apiRef.speedtest_status();
-      if (res?.veri) {
-        const cur = getSnapRef?.();
-        if (cur) cur.speedtest = res.veri;
-        renderSpeedtestData(res.veri, cur);
-        if (!res.veri.running) {
-          stopFastPoll();
-          onHeaderRefresh?.();
-        }
-      }
-    } catch { /* sessiz geç */ }
-  }, 220);
+      const cur = getSnapRef?.();
+      if (!visible() || epoch !== generation || !res?.veri || !cur?.speedtest?.running) return;
+      cur.speedtest = {history:cur.speedtest.history,...res.veri};
+      renderSpeedtestData(cur.speedtest,cur);
+      if (!res.veri.running) onHeaderRefresh?.();
+    } catch { /* The normal snapshot refresh also updates this view. */ }
+    finally {
+      polling = false;
+      if (getSnapRef?.()?.speedtest?.running) startFastPoll();
+    }
+  }, 360);
 }
 
 export function initSpeedtest({ api, getSnap, onHeaderUpdate }) {
@@ -107,6 +112,7 @@ export function initSpeedtest({ api, getSnap, onHeaderUpdate }) {
 
   btnCancel?.addEventListener("click", async () => {
     if (!api?.speedtest_cancel) return;
+    stopFastPoll();
     const res = await api.speedtest_cancel();
     const cur = getSnap?.();
     if (res.veri) {
@@ -131,6 +137,9 @@ function renderSpeedtestData(st, snap) {
   const running = Boolean(st.running);
   if (running) startFastPoll();
   else stopFastPoll();
+  const view = JSON.stringify([st,snap?.vpn?.state,snap?.vpn?.active_country]);
+  if (view === lastView) return;
+  lastView = view;
 
   // Üst rota ve sunucu rozetleri
   const routePill = document.getElementById("st-route-pill");
@@ -242,7 +251,7 @@ function renderSpeedtestData(st, snap) {
             return `
               <div class="st-hist-row st-hist-grid">
                 <span class="mono-sm muted">${escapeHtml(h.time_label || "-")}</span>
-                <span><span class="badge ${routeCls}">${escapeHtml(h.route_label || "Doğrudan")}</span></span>
+                <span><span class="badge ${routeCls}">${escapeHtml((h.route_label || "Doğrudan")+(h.light ? " · Tek akış" : ""))}</span></span>
                 <span class="align-r mono-sm">${pg} ms</span>
                 <span class="align-r st-val-dl"><strong>${dl}</strong> Mbps</span>
                 <span class="align-r st-val-ul"><strong>${ul}</strong> Mbps</span>

@@ -174,16 +174,19 @@ class TestWebPrivacyAndAPI(unittest.TestCase):
             self.assertNotIn(secret_host, " ".join(eng.stats.get_logs()))
 
     def test_07_terminology_no_tablet_or_kural_in_ui(self):
-        """Arayüz metinlerinde 'tablet' (ikon/tip anahtarı hariç) ve 'kural' kelimeleri geçmemelidir."""
+        """Arayüz metinlerinde 'tablet' (ikon/tip anahtarı hariç) ve menü adı dışında 'kural' kelimeleri geçmemelidir."""
         html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
         self.assertNotRegex(html, re.compile(r"tablet", re.IGNORECASE))
-        self.assertNotRegex(html, re.compile(r"kural", re.IGNORECASE))
+        self.assertIn("Erişim Kuralları", html)
+        self.assertNotRegex(html.replace("Erişim Kuralları", ""), re.compile(r"kural", re.IGNORECASE))
 
         for js_path in (WEB_DIR / "js").glob("*.js"):
             txt = js_path.read_text(encoding="utf-8")
             # Teknik ikon/tip anahtarlarını ('i-tablet', 'tablet: "i-tablet"') dışarıda bırak
             cleaned = re.sub(r'tablet\s*:\s*"i-tablet"', "", txt)
             self.assertNotRegex(cleaned, re.compile(r"tablet", re.IGNORECASE), f"'tablet' bulundu: {js_path.name}")
+            if js_path.name == "language.js":
+                cleaned = cleaned.replace('"Erişim Kuralları":"Access rules"', "")
             self.assertNotRegex(cleaned, re.compile(r"kural", re.IGNORECASE), f"'kural' bulundu: {js_path.name}")
 
     def test_08_device_name_cache_persists_across_restarts(self):

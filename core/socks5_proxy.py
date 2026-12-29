@@ -65,7 +65,7 @@ async def _read_target_address(engine, c_reader, c_writer) -> tuple[str | None, 
     ver, cmd, _, atyp = req[0], req[1], req[2], req[3]
     if ver != 5:
         return None, 0
-    if cmd != 0x01:
+    if cmd not in (1,3):
         c_writer.write(socks5_reply(0x07))
         await c_writer.drain()
         return None, 0
@@ -87,6 +87,15 @@ async def _read_target_address(engine, c_reader, c_writer) -> tuple[str | None, 
         return None, 0
 
     port = struct.unpack("!H", await asyncio.wait_for(c_reader.readexactly(2), timeout=timeout))[0]
+    if cmd == 3:
+        from core.udp_relay import associate
+        client = c_writer.get_extra_info("peername")[0]
+        if atyp != 1 or host not in ("0.0.0.0", client):
+            c_writer.write(socks5_reply(2))
+            await c_writer.drain()
+        else:
+            await associate(engine, c_reader, c_writer, client, port)
+        return None, 0
     return host, port
 
 
@@ -103,7 +112,7 @@ async def _connect_and_relay(engine, c_reader, c_writer, client_ip: str, host: s
     engine.domains.record_connection(client_ip, host)
     engine.stats.add_log(client_ip, f"{host}:{port}", "SOCKS5")
     try:
-        t_reader, t_writer = await engine.open_target(host, port)
+        t_reader, t_writer = await engine.open_target(host, port, client_ip, c_writer)
     except asyncio.TimeoutError:
         await _fail_reply(engine, c_writer, client_ip, host, port, 0x06, "Zaman Aşımı")
         return None

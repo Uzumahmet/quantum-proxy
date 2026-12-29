@@ -13,6 +13,11 @@ from pathlib import Path
 from core.adblock_listeleri import parse_local_domain_file
 from core.backup import export_backup_zip, import_backup_zip
 from core.engine import ProxyEngine
+from core.guests import Guests
+from core.live_traffic import LiveTraffic
+from core.certificates import Certificates, Problem, TERMS
+from core.network_api import NetworkAPI, _resp
+from system.app_routes import AppRoutes, choices
 from core.local_adblock import LocalAdblockProxy
 from core.stats import format_bytes
 from system.leakcheck import check_ttl_and_leaks
@@ -36,16 +41,15 @@ from system.winproxy import WindowsSystemProxy
 TTL_FIX_CMD = "netsh int ipv4 set global defaultcurhoplimit=65 ; netsh int ipv6 set global defaultcurhoplimit=65"
 
 
-def _resp(ok: bool, mesaj: str = "", veri=None) -> dict:
-    return {"ok": bool(ok), "mesaj": str(mesaj), "veri": veri}
-
-
-class QuantumAPI:
+class QuantumAPI(NetworkAPI):
     """Ön yüzün pywebview.api üzerinden çağırdığı tüm iş parçacığı güvenli metotları sunar."""
 
     def __init__(self, entry_script: Path, engine: ProxyEngine | None = None, data_dir: Path | None = None):
         self.entry_script = Path(entry_script)
         self.engine = engine or ProxyEngine(data_dir=data_dir or self.entry_script.parent)
+        self._traffic = LiveTraffic()
+        self._guests = Guests(self.engine, self._guest_notice)
+        self._certs = Certificates(self._guests, self._guest_notice)
         self._window = None
         self._frameless = False
         self._on_tray_cb = None
@@ -65,6 +69,7 @@ class QuantumAPI:
             "fix_cmd": "", "checked": False,
         }
         self._notices: list[dict] = []
+        self._recent_notices = []
         self._next_static_octet = 50
         self._last_speed = (0.0, 0.0, 0, 0)
         self._last_sample_ts = 0.0
@@ -79,7 +84,15 @@ class QuantumAPI:
         self._notified_pending_ips: set[str] = set()
         self._auto_start_done = False
         base_dir = Path(self.engine.storage.base_dir)
+        self._route_lock = threading.Lock()
         self._system_proxy_managed = False
+        self.app_routes = AppRoutes(self._restore_after_routes)
+        from system.app_routes import expand_profiles
+        try:
+            self.app_routes.profiles = expand_profiles(self.engine.storage.load_settings().get("app_routes", {}))
+        except ValueError:
+            self.app_routes.profiles = {}
+        self.engine.app_profiles = self.app_routes.profiles
         self.local_adblock = LocalAdblockProxy(self.engine)
         self.win_proxy = WindowsSystemProxy(base_dir)
         self.speedtest = SpeedTestRunner(base_dir)
@@ -118,7 +131,7 @@ class QuantumAPI:
         """Bu bilgisayar (yerel PC) reklam engelleme sunucusunu ve Windows PAC ayarını durumla eşler."""
         if not self._system_proxy_managed:
             return True, "Hazır"
-        want_active = bool(self.engine.access.adblock_enabled and self.engine.adblock_local_pc)
+        want_active = bool(self.engine.adblock_local_pc and not self.app_routes.control)
         if want_active:
             ok_srv, msg_srv = self.local_adblock.start()
             if not ok_srv:
@@ -130,7 +143,9 @@ class QuantumAPI:
                     return False, msg_win
                 return True, msg_win
             return True, "Bu bilgisayar için reklam engelleme aktif."
-        self.win_proxy.restore()
+        restored, msg = self.win_proxy.restore()
+        if not restored:
+            return False, msg
         self.local_adblock.stop()
         return True, "Bu bilgisayar için yerel reklam engelleme kapatıldı."
 
@@ -138,7 +153,7 @@ class QuantumAPI:
         """İlk hotspot/sızıntı hazırlığını, yerel PC reklam korumasını ve 3 sn'lik hotspot izleyicisini başlatır."""
         self._system_proxy_managed = True
         try:
-            if not (self.engine.access.adblock_enabled and self.engine.adblock_local_pc):
+            if not (self.engine.adblock_local_pc):
                 self.win_proxy.cleanup_stale_if_needed()
             else:
                 self.sync_local_pc_adblock()
@@ -150,9 +165,45 @@ class QuantumAPI:
         self._bg_thread = threading.Thread(target=self._background_loop, daemon=True)
         self._bg_thread.start()
 
+    def _guest_notice(self, message):
+        self._push_notice(message)
+        self._notify_desktop("Quantum Proxy", message)
+
+    def certificate_action(self, action, data):
+        try:
+            if action=="terms":
+                os.startfile(TERMS)
+            else:
+                self._certs.start(action,data)
+            return _resp(True,"",self._certs.snapshot())
+        except Problem as exc:
+            return _resp(False,str(exc))
+        except Exception:
+            return _resp(False,"Sertifika işlemi başlatılamadı.")
+
+    def portal_qr(self):
+        import segno
+        entry = self._guests.snapshot().get("entry")
+        return segno.make(entry, micro=False).png_data_uri(scale=5, border=4) if entry else ""
+
+    def guest_action(self, action, value=""):
+        if action=="setup" and self._certs.busy:
+            return _resp(False,"Önce sertifika işleminin tamamlanmasını bekleyin.")
+        try:
+            code = self._guests.command(action, value)
+            if action == "start" and self.engine.proxy_requires_portal and self.engine.auto_start_on_launch:
+                result = self.start_proxy()
+                if not result["ok"]:
+                    self._guest_notice("Portal açık. Manuel proxy başlatılamadı. "+result["mesaj"])
+            return _resp(True, "", dict(code=code, state=self._guests.snapshot()))
+        except (ValueError, OSError, RuntimeError) as exc:
+            return _resp(False, str(exc) or "Misafir Ağı başlatılamadı. Hotspot ve 53/80 portlarını kontrol edin.")
+
     def shutdown(self):
         """Windows sistem proxy'sini geri alır; Akıllı Bağlan'ı, OpenVPN'i ve proxy motorunu temiz durdurur."""
         self._stop_evt.set()
+        self._guests.stop()
+        self.app_routes.stop()
         try:
             self.speedtest.cancel()
         except Exception:
@@ -164,7 +215,7 @@ class QuantumAPI:
             pass
         try:
             self.smart_vpn.cancel()
-            self.vpn.disconnect(wait=True, end_reason="kullanıcı kesti")
+            self.vpn.disconnect(wait=True, end_reason="kullanıcı kesti", force_cleanup=bool(self.vpn._launched_via_helper))
         except Exception:
             pass
         self.engine.domains.save_stats()
@@ -187,9 +238,13 @@ class QuantumAPI:
     def _sync_vpn_killswitch(self):
         """'VPN koparsa proxy'yi durdur' açıksa VPN bağlı ve adaptör aktif değilken proxy trafiğini keser."""
         cur_state = self.vpn.state
+        if self.app_routes.control and (self.vpn.adapter_ok or cur_state != "Kesildi"):
+            self.app_routes.stop("VPN algılandı, uygulama yönlendirmesi durduruldu.")
+            self._restore_after_routes()
         if cur_state != self._last_vpn_state:
             self._last_vpn_state = cur_state
             self.engine.dns_cache.clear()
+        self.engine.router.suspend(bool(self.vpn.adapter_ok or cur_state != "Kesildi" or self.engine.vpn_killswitch))
         if self.engine.vpn_killswitch:
             self.engine.set_vpn_blocked(not self.vpn.is_vpn_secure(require_adapter=True))
         else:
@@ -198,6 +253,7 @@ class QuantumAPI:
     def _push_notice(self, mesaj: str, kind: str = "info"):
         with self._lock:
             self._notices.append({"mesaj": mesaj, "kind": kind})
+            self._recent_notices = [(time.strftime("%H:%M"), mesaj)] + self._recent_notices[:19]
 
     def _background_loop(self):
         # 1. İlk hotspot taraması
@@ -228,7 +284,13 @@ class QuantumAPI:
         tick = 0
         while not self._stop_evt.wait(3.0):
             tick += 1
+            self._certs.tick()
+            if (self.app_routes.control or self.engine.router.config["mode"] != "off") and tick % 3 == 1:
+                threading.Thread(target=self.engine.router.refresh, daemon=True).start()
             try:
+                if self.app_routes.control and self.engine.router.virtual:
+                    self.app_routes.stop("Sanal rota değişti, yönlendirme durduruldu.")
+                    self._restore_after_routes()
                 self.vpn.refresh_adapter_status()
                 self._sync_vpn_killswitch()
                 self._check_vpn_auto_reconnect()
@@ -341,6 +403,7 @@ class QuantumAPI:
                 if ip not in self._notified_pending_ips:
                     self._notified_pending_ips.add(ip)
                     msg = f"Yeni cihaz onay bekliyor: {dev['primary_name']} ({ip})"
+                    self._push_notice(msg)
                     self._notify_desktop("Quantum Proxy • Yeni Cihaz", msg, "info")
             else:
                 self._notified_pending_ips.discard(ip)
@@ -390,6 +453,8 @@ class QuantumAPI:
     def _run_leak_check_sync(self) -> dict:
         try:
             raw = check_ttl_and_leaks()
+            if raw["ipv4_ttl"] is None or raw["ipv6_ttl"] is None:
+                raise ValueError("TTL okunamadı")
             has_warn = (raw["ipv4_ttl"] != 65) or (raw["ipv6_ttl"] != 65) or bool(raw["ipv6_exit"])
             data = {
                 "ipv4_ttl": raw["ipv4_ttl"],
@@ -399,10 +464,10 @@ class QuantumAPI:
                 "ipv6_exit": bool(raw["ipv6_exit"]),
                 "has_warning": has_warn,
                 "fix_cmd": TTL_FIX_CMD if (raw["ipv4_ttl"] != 65 or raw["ipv6_ttl"] != 65) else "",
-                "checked": True,
+                "checked": True, "last_success": time.time(),
             }
         except Exception:
-            data = dict(self._leaks, checked=True)
+            data = dict(self._leaks, checked=False, failed=True, has_warning=True, fix_cmd="")
         with self._lock:
             self._leaks = data
         return data
@@ -486,6 +551,14 @@ class QuantumAPI:
         })
         pac_url = f"http://{hs['ip']}:{self.engine.http_port}/proxy.pac" if (hs.get("status") == "açık" and hs.get("ip")) else ""
         return {
+            "recent_notices": self._recent_notices,
+            "certificate": self._certs.snapshot(),
+            "guest": self._guests.snapshot(),
+            "traffic": self._traffic.sample(self.engine.router.names),
+            "pc_filter": dict(self.engine.pc_filter.get_adblock_snapshot(),
+                              allow=self.engine.pc_filter.get_whitelist(),
+                              deny=[v["domain"] for v in self.engine.pc_filter.get_custom_domains()]),
+            "network": dict(self.engine.router.snapshot(), native=self.app_routes.snapshot()),
             "ready": ready,
             "init_error": init_err,
             "frameless": self._frameless,
@@ -532,9 +605,11 @@ class QuantumAPI:
                 "allow_new_devices": self.engine.access.allow_new_devices,
                 "auth_enabled": self.engine.auth_enabled,
                 "auth_user": self.engine.auth_user,
-                "auth_pass": self.engine.auth_pass,
+                "has_saved_password": bool(self.engine.auth_pass),
                 "global_speed_limit_mbps": self.engine.limiter.global_limit_mbps,
                 "startup_enabled": is_startup_enabled(),
+                "speedtest_light": self.engine.speedtest_light,
+                "proxy_requires_portal": self.engine.proxy_requires_portal,
                 "auto_start_on_launch": self.engine.auto_start_on_launch,
                 "tray_notifications": self.engine.tray_notifications,
                 "ui_theme": self.engine.ui_theme,
@@ -546,7 +621,21 @@ class QuantumAPI:
     # -------------------------------------------------------------------------
     # PROXY BAŞLAT / DURDUR / HOTSPOT
     # -------------------------------------------------------------------------
+    def set_proxy_requires_portal(self, enabled):
+        with self._guests.lock:
+            if self.engine.running or self._waiting_for_hotspot:
+                return _resp(False, "Önce manuel proxy’yi durdurun.", self.snapshot())
+            self.engine.proxy_requires_portal = bool(enabled)
+            self.engine.save_settings()
+        return _resp(True, "Proxy erişim tercihi kaydedildi.", self.snapshot())
+
     def start_proxy(self) -> dict:
+        with self._guests.lock:
+            if self.engine.proxy_requires_portal and not self._guests.ready:
+                return _resp(False, "Önce Erişim Portalı’nı başlatın.")
+            return self._start_proxy_locked()
+
+    def _start_proxy_locked(self):
         if self.engine.running:
             return _resp(True, "Quantum Proxy zaten çalışıyor.", self.snapshot())
         hs = hotspot_adaptoru()
@@ -625,6 +714,15 @@ class QuantumAPI:
         clean = str(ip).strip()
         self.engine.unblock_ip(clean)
         return _resp(True, f"{clean} engeli kaldırıldı.", self.snapshot())
+
+    def apply_device_profile(self, ip: str, profile: str) -> dict:
+        from core.profiles import apply_profile
+        try:
+            apply_profile(self.engine, ip, profile)
+        except (OSError, ValueError) as exc:
+            return _resp(False, str(exc))
+        self.engine.enforce_device_controls()
+        return _resp(True, "Cihaz profili uygulandı.", self.snapshot())
 
     def set_device_limit(self, ip: str, mbps) -> dict:
         clean = str(ip).strip()
@@ -715,31 +813,30 @@ class QuantumAPI:
     def set_adblock_enabled(self, enabled: bool) -> dict:
         self.engine.access.set_adblock_enabled(bool(enabled))
         self.engine.save_settings()
-        ok_loc, msg_loc = self.sync_local_pc_adblock()
-        if enabled:
-            if self.engine.adblock_local_pc and self._system_proxy_managed and not ok_loc:
-                return _resp(False, f"Reklam Engelleyici açıldı ancak bu bilgisayar koruması başlatılamadı: {msg_loc}", self.snapshot())
-            msg = "Reklam Engelleyici (bu bilgisayar + bağlı cihazlar) etkinleştirildi." if self.engine.adblock_local_pc else "Reklam Engelleyici etkinleştirildi."
-        else:
-            msg = "Reklam Engelleyici kapatıldı."
-        return _resp(True, msg, self.snapshot())
+        return _resp(True, "Bağlı cihazların koruması güncellendi.", self.snapshot())
 
     def set_adblock_local_pc(self, enabled: bool) -> dict:
-        """Reklam engelleyicinin bu Windows bilgisayardaki tarayıcı/uygulamaları da koruyup korumayacağını ayarlar."""
         self.engine.adblock_local_pc = bool(enabled)
+        self.engine.pc_filter.set_adblock_enabled(bool(enabled))
         self.engine.save_settings()
-        if not self.engine.access.adblock_enabled:
-            msg = (
-                "Bu bilgisayar koruması kaydedildi (ana Reklam Engelleyici açılınca devreye girer)."
-                if enabled
-                else "Bu bilgisayar için yerel reklam engelleme kapatıldı."
-            )
-            return _resp(True, msg, self.snapshot())
-        ok_loc, msg_loc = self.sync_local_pc_adblock()
-        if not ok_loc:
-            return _resp(False, msg_loc, self.snapshot())
-        msg = "Bu bilgisayarda da reklam engelleme etkinleştirildi." if enabled else "Bu bilgisayardaki reklam engelleme kapatıldı (bağlı cihazlar korunmaya devam eder)."
-        return _resp(True, msg, self.snapshot())
+        ok, msg = self.sync_local_pc_adblock()
+        return _resp(ok, msg, self.snapshot())
+
+    def pc_rule(self, action, value, enabled=True):
+        pc = self.engine.pc_filter
+        if action == "category":
+            pc.set_category_enabled(str(value), bool(enabled))
+        elif action in ("allow","deny"):
+            if enabled:
+                ok, result = (pc.add_whitelist_domain if action == "allow" else pc.add_custom_domain)(value)
+                if not ok:
+                    return _resp(False, result)
+                (pc.remove_custom_domain if action == "allow" else pc.remove_whitelist_domain)(result)
+            else:
+                (pc.remove_whitelist_domain if action == "allow" else pc.remove_custom_domain)(value)
+        else:
+            return _resp(False, "Geçersiz işlem.")
+        return _resp(True, "", self.snapshot())
 
     def set_adblock_category(self, key: str, enabled: bool) -> dict:
         self.engine.access.set_category_enabled(str(key), bool(enabled))
@@ -920,18 +1017,23 @@ class QuantumAPI:
 
     def save_auth(self, enabled: bool, user: str, password: str) -> dict:
         u, p = str(user or "").strip(), str(password or "").strip()
+        if not p and u == self.engine.auth_user:
+            p = self.engine.auth_pass
         if enabled and (not u or not p):
             return _resp(False, "Doğrulama etkinken kullanıcı adı ve şifre boş bırakılamaz.")
-        self.engine.auth_enabled = bool(enabled)
-        self.engine.auth_user = u
-        self.engine.auth_pass = p
-        self.engine.save_settings()
+        old = self.engine.auth_enabled, self.engine.auth_user, self.engine.auth_pass
+        self.engine.auth_enabled, self.engine.auth_user, self.engine.auth_pass = bool(enabled), u, p
+        try:
+            self.engine.save_settings()
+        except OSError:
+            self.engine.auth_enabled, self.engine.auth_user, self.engine.auth_pass = old
+            return _resp(False, "Parola güvenli olarak kaydedilemedi.")
         msg = "Kimlik doğrulama etkinleştirildi." if enabled else "Kimlik doğrulama ayarları kaydedildi."
         return _resp(True, msg, self.snapshot())
 
     def recheck_leaks(self) -> dict:
         data = self._run_leak_check_sync()
-        return _resp(True, "TTL ve sızıntı kontrolü güncellendi.", {"leaks": data, "snapshot": self.snapshot()})
+        return _resp(data["checked"], "Yerel kontrol güncellendi." if data["checked"] else "Yerel kontrol tamamlanamadı.", {"leaks": data, "snapshot": self.snapshot()})
 
     def fix_ttl_65(self) -> dict:
         """Tek tıkla IPv4 TTL ve IPv6 Hop Limit değerlerini 65 yapar ve sonucu yeniden kontrol eder."""
@@ -967,7 +1069,7 @@ class QuantumAPI:
     def set_auto_start_on_launch(self, enabled: bool) -> dict:
         self.engine.auto_start_on_launch = bool(enabled)
         self.engine.save_settings()
-        msg = "Uygulama açılınca proxy otomatik başlatılacak." if enabled else "Açılışta otomatik başlatma kapatıldı."
+        msg = "Otomatik başlatma etkinleştirildi." if enabled else "Açılışta otomatik başlatma kapatıldı."
         return _resp(True, msg, self.snapshot())
 
     def set_tray_notifications(self, enabled: bool) -> dict:
@@ -987,6 +1089,11 @@ class QuantumAPI:
     # -------------------------------------------------------------------------
     # İNTERNET HIZ TESTİ (Yalnızca kullanıcı başlatınca çalışır)
     # -------------------------------------------------------------------------
+    def set_speedtest_light(self, enabled):
+        self.engine.speedtest_light = bool(enabled)
+        self.engine.save_settings()
+        return _resp(True, "Bir sonraki ölçüm için kaydedildi.", self.snapshot())
+
     def speedtest_start(self) -> dict:
         """İnternet hız testini (Ping, Jitter, İndirme, Yükleme) arka planda başlatır."""
         via_vpn = self.vpn.state == "Bağlı"
@@ -995,7 +1102,7 @@ class QuantumAPI:
             srv = getattr(self.vpn, "active_server", None)
             country = str(srv.get("country", "")).strip() if isinstance(srv, dict) else ""
             route_label = f"VPN ({country})" if country else "VPN üzerinden"
-        ok, msg = self.speedtest.start(via_vpn=via_vpn, route_label=route_label)
+        ok, msg = self.speedtest.start(via_vpn=via_vpn, route_label=route_label, light=self.engine.speedtest_light)
         return _resp(ok, msg, self.speedtest.get_snapshot())
 
     def speedtest_cancel(self) -> dict:
@@ -1005,7 +1112,7 @@ class QuantumAPI:
 
     def speedtest_status(self) -> dict:
         """Hız testinin anlık durumunu ve canlı örneklerini döner."""
-        return _resp(True, "", self.speedtest.get_snapshot())
+        return _resp(True, "", self.speedtest.get_snapshot(light=True))
 
     def speedtest_clear_history(self) -> dict:
         """Kayıtlı hız testi geçmişini temizler."""
@@ -1055,10 +1162,15 @@ class QuantumAPI:
                 return _resp(True, "Geri yükleme iptal edildi.", {"cancelled": True})
             in_path = Path(sel[0] if isinstance(sel, (list, tuple)) else sel)
 
-        ok, msg, files = import_backup_zip(Path(self.engine.storage.base_dir), in_path)
+        def confirm(names):
+            return self._window.create_confirmation_dialog(
+                "Yedek önizlemesi", "Yerel proxy kimliği korunacak. Değişecek dosyalar:\n" + "\n".join(names))
+        ok, msg, files = import_backup_zip(Path(self.engine.storage.base_dir), in_path,
+                                           confirm if self._window else None)
         if not ok:
             return _resp(False, msg)
         self.engine.reload_from_storage()
+        self._sync_vpn_killswitch()
         self.sync_local_pc_adblock()
         return _resp(True, msg, {"files": files, "snapshot": self.snapshot()})
 
@@ -1263,6 +1375,8 @@ class QuantumAPI:
         return True, "", exe, usr, pwd
 
     def vpn_smart_connect(self, exe_path: str = "", username: str = "", password: str = "", require_admin: bool = True) -> dict:
+        if self.app_routes.control:
+            return _resp(False, "Önce İnternet Yönetimi ekranından uygulama yönlendirmesini durdurun.")
         """İlk kurulum taraması ve 4 aşamalı Akıllı Bağlan akışını başlatır."""
         with self._lock:
             self._low_speed_prompt = False
@@ -1293,6 +1407,8 @@ class QuantumAPI:
         return _resp(ok_s, msg_s, self.snapshot())
 
     def vpn_connect_server(self, server_id: str, exe_path: str = "", username: str = "", password: str = "", require_admin: bool = True) -> dict:
+        if self.app_routes.control:
+            return _resp(False, "Önce İnternet Yönetimi ekranından uygulama yönlendirmesini durdurun.")
         """Puan tablosundan seçilen belirli bir sunucuya bağlanır."""
         ok, err, exe, usr, pwd = self._prepare_vpn_credentials(exe_path, username, password)
         if not ok:

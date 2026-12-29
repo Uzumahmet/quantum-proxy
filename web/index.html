@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/theme2.css">
   <link rel="stylesheet" href="css/light.css">
+  <link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body data-state="stopped" data-theme="dark">
   <!-- Yerel SVG ikon sprite tutucu (JS açılışta web/assets/icons.svg'den doldurur) -->
@@ -59,33 +60,52 @@
       </div>
     </header>
 
+    <div id="stale" class="hidden" role="alert">Bağlantı kesildi · Son alınan veriler gösteriliyor</div>
     <div class="workspace">
       <!-- SOL KENAR ÇUBUĞU -->
       <aside class="sidebar glass-panel" aria-label="Ana menü">
         <nav class="nav-list" id="sidebar-nav" role="tablist" aria-orientation="vertical">
           <div id="nav-indicator" class="nav-indicator" aria-hidden="true"></div>
-          <button class="nav-item active" data-page="devices" role="tab" aria-selected="true" type="button">
+          <div class="nav-group" aria-hidden="true">Genel</div>
+          <button class="nav-item active" data-page="overview" role="tab" aria-selected="true" type="button">
+            <svg class="ico"><use href="#i-activity"></use></svg><span>Genel Bakış</span>
+          </button>
+          <div class="nav-group" aria-hidden="true">Bu bilgisayar</div>
+          <button class="nav-item" data-page="network" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-wifi"></use></svg><span>Bağlantı Yönetimi</span>
+          </button>
+          <button type="button" class="nav-item" role="tab" aria-selected="false" data-page="pcfilter"><svg class="ico"><use href="#i-adblock"></use></svg><span>Reklam Engelleyici</span></button>
+          <div class="nav-group" aria-hidden="true">Bağlı cihazlar</div>
+          <button class="nav-item" data-page="devices" role="tab" aria-selected="false" type="button">
             <svg class="ico"><use href="#i-devices"></use></svg>
             <span>Cihazlar</span>
             <span id="nav-badge-devices" class="nav-count hidden">0</span>
           </button>
+          <button type="button" class="nav-item" role="tab" aria-selected="false" data-page="accounts"><svg class="ico"><use href="#i-devices"></use></svg><span>Kullanıcı Yönetimi</span></button>
+          <button class="nav-item" data-page="guests" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-lock"></use></svg><span>Erişim Portalı</span>
+            <span id="guest-badge" class="nav-count hidden">0</span>
+          </button>
+          <button class="nav-item" data-page="adblock" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-adblock"></use></svg>
+            <span>Reklam Engelleme</span>
+          </button>
+          <button class="nav-item" data-page="blocked" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-blocked"></use></svg>
+            <span>Erişim Kuralları</span>
+            <span id="nav-badge-blocked" class="nav-count danger hidden">0</span>
+          </button>
+          <div class="nav-group" aria-hidden="true">Ortak hizmetler</div>
           <button class="nav-item" data-page="vpn" role="tab" aria-selected="false" type="button">
             <svg class="ico"><use href="#i-lock"></use></svg>
             <span>VPN</span>
             <span id="nav-vpn-dot" class="vpn-dot is-off" aria-hidden="true"></span>
           </button>
-          <button class="nav-item" data-page="adblock" role="tab" aria-selected="false" type="button">
-            <svg class="ico"><use href="#i-adblock"></use></svg>
-            <span>Reklam Engelleyici</span>
-          </button>
+          <div class="nav-group" aria-hidden="true">Analiz</div>
+          <button type="button" class="nav-item" role="tab" aria-selected="false" data-page="traffic"><svg class="ico"><use href="#i-activity"></use></svg><span>Canlı Trafik</span></button>
           <button class="nav-item" data-page="domains" role="tab" aria-selected="false" type="button">
             <svg class="ico"><use href="#i-domains"></use></svg>
             <span>Alan Adları</span>
-          </button>
-          <button class="nav-item" data-page="blocked" role="tab" aria-selected="false" type="button">
-            <svg class="ico"><use href="#i-blocked"></use></svg>
-            <span>Engelli IP'ler</span>
-            <span id="nav-badge-blocked" class="nav-count danger hidden">0</span>
           </button>
           <button class="nav-item" data-page="history" role="tab" aria-selected="false" type="button">
             <svg class="ico"><use href="#i-history"></use></svg>
@@ -95,15 +115,158 @@
             <svg class="ico"><use href="#i-gauge"></use></svg>
             <span>Hız Testi</span>
           </button>
+          <div class="nav-group" aria-hidden="true">Sistem</div>
+          <button class="nav-item" data-page="diagnostics" role="tab" aria-selected="false" type="button">
+            <svg class="ico"><use href="#i-info"></use></svg><span>Tanılama</span>
+          </button>
           <button class="nav-item" data-page="settings" role="tab" aria-selected="false" type="button">
             <svg class="ico"><use href="#i-settings"></use></svg>
             <span>Ayarlar</span>
           </button>
+          <button type="button" class="nav-item" role="tab" aria-selected="false" data-page="about"><svg class="ico"><use href="#i-info"></use></svg><span>Hakkında</span></button>
         </nav>
 
         <div class="sidebar-spacer"></div>
 
-        <!-- Sol Alt Kart: Cihaza girilecek adres -->
+      </aside>
+
+      <!-- SAĞ ANA İÇERİK -->
+      <main class="main-col">
+        <!-- SAYFA KONTEYNERİ -->
+        <section class="page-stage glass-panel" id="page-stage">
+          <!-- 1. CİHAZLAR SAYFASI -->
+          <div id="page-overview" class="page active dashboard" role="tabpanel">
+            <div class="dash-head"><h2 class="page-title">Genel Bakış</h2><span id="live-state"></span></div>
+        <!-- ÜST DURUM ALANI (başlık çubuğu ve gradyanla doğrudan birleşik, kutu yok) -->
+        <section class="hero" aria-label="Proxy durumu">
+          <div class="hero-top">
+            <div class="hero-status-group">
+              <div class="status-orb" id="status-orb" aria-hidden="true">
+                <div class="orb-halo"></div>
+                <div class="orb-core"></div>
+              </div>
+              <div class="hero-status-text">
+                <h2 id="hero-status-title" class="hero-title">Durdu</h2>
+                <p id="hero-uptime" class="hero-sub">Proxy kapalı</p>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-glass" data-jump="guests">Erişim Portalı</button>
+              <button id="btn-toggle-theme" class="icon-btn icon-btn-lg" type="button" title="Açık / Koyu tema değiştir" aria-label="Tema değiştir">
+                <svg class="ico"><use id="theme-toggle-ico" href="#i-sun"></use></svg>
+              </button>
+              <button id="btn-info-top" class="icon-btn icon-btn-lg" type="button" title="Kurulum rehberi ve bağlantı tanılama (F1)" aria-label="Bilgi ve tanılama">
+                <svg class="ico"><use href="#i-info"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-bottom">
+            <div class="hero-metrics">
+              <div class="metric-item">
+                <span class="metric-lbl">Proxy hızı</span>
+                <span id="hero-speed" class="metric-val">0.00 <small>Mbps</small></span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-lbl">Proxy verisi</span>
+                <span id="hero-data" class="metric-val">0 B</span>
+              </div>
+            </div>
+
+            <div class="hero-badges">
+              <button id="vpn-pill" class="status-pill vpn-pill is-off" type="button" title="OpenVPN durumunu aç">
+                <span id="vpn-pill-dot" class="vpn-dot is-off" aria-hidden="true"></span>
+                <span id="vpn-pill-text">VPN: Kesildi</span>
+              </button>
+              <div id="hotspot-pill" class="status-pill pill-warn">
+                <svg class="ico"><use href="#i-wifi"></use></svg>
+                <span id="hotspot-text">Mobil erişim noktası: Kontrol ediliyor...</span>
+              </div>
+              <button id="btn-open-hotspot" class="btn btn-warn btn-sm hidden" type="button">
+                <svg class="ico"><use href="#i-external"></use></svg>
+                <span>Aç</span>
+              </button>
+              <button id="btn-dikkat" class="btn btn-warn btn-sm hidden" type="button" title="TTL veya IPv6 rota uyarısı — incelemek için tıklayın">
+                <svg class="ico"><use href="#i-alert"></use></svg>
+                <span>Dikkat</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+            <div class="dash-grid summary">
+              <button data-jump="pcfilter">Bilgisayar filtresi<strong id="sum-pc"></strong></button>
+              <button data-jump="guests">Erişim Portalı<strong id="sum-portal"></strong></button>
+              <button data-jump="accounts">Bekleyen hesaplar<strong id="sum-pending"></strong></button>
+            </div>
+            <div id="welcome-tip" class="dash-head hidden">
+              <span>Bilgisayar için Bağlantı Yönetimi’ni, telefon bağlantısı için kurulum rehberini açın.</span>
+              <button class="btn btn-glass btn-sm" data-jump="network">Hat seç</button>
+              <button class="btn btn-glass btn-sm" id="welcome-help">Rehber</button>
+              <button class="btn btn-glass btn-sm" id="welcome-hide" aria-label="İpucunu kapat">×</button>
+            </div>
+            <div class="dash-grid">
+              <div>↓ İndirme<strong id="dash-rx"></strong></div>
+              <div>↑ Yükleme<strong id="dash-tx"></strong></div>
+              <button data-jump="devices">Proxy cihazları<strong id="dash-count"></strong></button>
+            </div>
+            <div class="traffic-panel">
+              <div class="dash-head"><b>Adaptör trafiği · Wi-Fi ve Ethernet</b><span id="dash-peak"></span></div>
+              <svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Son 60 hız ölçümü">
+                <defs><linearGradient id="fill-traffic" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>
+                <path d="M0 4H600 M0 42H600 M0 80H600 M0 118H600" stroke="currentColor" stroke-opacity=".2" stroke-dasharray="4 5"/>
+                <path id="dash-area" fill="url(#fill-traffic)"/>
+                <path id="dash-chart" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <div class="dash-head"><span>Son 60 ölçüm</span><span>Şimdi</span></div>
+            </div>
+            <div class="dash-grid">
+              <button data-jump="history">Bugünkü proxy verisi<strong id="dash-today"></strong></button>
+              <button data-jump="adblock">Cihazlarda engellenen<strong id="dash-block"></strong></button>
+              <button data-jump="network">İnternet çıkışı<strong id="dash-route">Windows</strong></button>
+            </div>
+          </div>
+          <div id="page-guests" class="page dashboard" role="tabpanel">
+            <h2 class="page-title">Erişim Portalı</h2>
+            <article class="traffic-panel">
+              <div class="dash-head"><b>Otomatik oturum açma</b><strong id="guest-state" role="status">Kapalı</strong></div>
+              <p>Windows mobil etkin noktasını açın. Erişim Portalı’nı başlatıp yönetici izni verdikten sonra Wi-Fi bilgilerini paylaşın.</p>
+              <div class="guest-line"><button class="btn btn-primary" id="guest-toggle">Başlat</button>
+                <button class="btn" id="guest-settings">Etkin nokta ayarları</button></div>
+              <p id="guest-warning">Uygulama kapanırsa veya bu modu durdurursanız Windows internet paylaşımı onaysız devam edebilir.</p>
+              <div id="guest-error" role="alert"></div>
+            </article>
+            <article class="traffic-panel">
+              <div id="quick-access"><div class="dash-head"><b>Tek kullanımlık davet</b><span>Tek kullanım · 10 dakika</span></div>
+              <form id="guest-form" class="guest-line">
+                <input class="input" id="guest-name" placeholder="Davet adı" aria-label="Davet adı" maxlength="32" required>
+                <button class="btn btn-primary" id="guest-create" disabled>Şifre oluştur</button>
+              </form>
+              <output id="guest-code" aria-live="polite"></output></div>
+              <div class="dash-head"><b id="account-mode"></b><button class="btn btn-glass" data-jump="accounts">Kullanıcı Yönetimi</button></div>
+              <p>Telefonda Wi-Fi ağına bağlanın ve oturum açma bildirimine dokunun. Ekran açılmazsa QR kodu okutun veya bu adresi açın.</p>
+              <div class="guest-line"><img id="guest-qr" alt="Portal giriş adresi" width="130" height="130" hidden>
+              <b id="guest-url"></b><span id="portal-validity"></span><button class="btn btn-glass" data-setting="sec-tls">HTTPS ve sertifika</button></div>
+              <div id="guest-detection" class="filter-line" role="status"></div>
+              <p>Android bağlantı denetimini Wi-Fi ağına katılırken yapar. Portalı açtıktan sonra telefonda ağı yeniden bağlayın. Manuel proxy gerekmez.</p>
+            </article>
+            <article class="traffic-panel">
+              <div class="dash-head"><b>Tek kullanımlık erişim istekleri</b><label><input type="checkbox" id="guest-remember" checked> Cihazı hatırla</label></div>
+              <div id="guest-rows"></div>
+              <p>Hatırlanan cihazlar aynı Wi-Fi adresiyle tekrar bağlandığında giriş yapmaz. Özel MAC adresi değişirse yeniden onay gerekir.</p>
+            </article>
+            <article class="traffic-panel">
+              <div class="dash-head"><b>Manuel proxy · HTTP ve SOCKS5</b><span id="proxy-detail"></span></div>
+              <div class="guest-line">              <button id="btn-start-all" class="btn btn-glass btn-hero btn-all-in-one" type="button" title="Proxy ve VPN'i tek tıkla birlikte başlat (Ctrl+Shift+V)">
+                <svg class="ico"><use href="#i-lock"></use></svg>
+                <span>VPN + Proxy</span>
+              </button>
+              <button id="btn-toggle-proxy" class="btn btn-glass btn-hero" type="button" title="Proxy başlat veya durdur (Ctrl+Shift+S)">
+                <svg class="ico"><use href="#i-play"></use></svg>
+                <span id="btn-toggle-label">Başlat</span>
+              </button>
+<button class="btn btn-glass" data-setting="sec-conn">Proxy ayarları</button><button class="btn btn-glass" data-setting="sec-routes">Proxy çıkışı</button></div>
+              <details><summary>Bağlantı adresi ve port</summary>        <!-- Sol Alt Kart: Cihaza girilecek adres -->
         <section id="addr-card" class="addr-card" aria-label="Cihaza girilecek adres">
           <div class="addr-head">
             <span class="addr-title">Cihaza girilecek adres</span>
@@ -126,78 +289,93 @@
             <span>Kopyala</span>
           </button>
         </section>
-      </aside>
-
-      <!-- SAĞ ANA İÇERİK -->
-      <main class="main-col">
-        <!-- ÜST DURUM ALANI (başlık çubuğu ve gradyanla doğrudan birleşik, kutu yok) -->
-        <section class="hero" aria-label="Proxy durumu">
-          <div class="hero-top">
-            <div class="hero-status-group">
-              <div class="status-orb" id="status-orb" aria-hidden="true">
-                <div class="orb-halo"></div>
-                <div class="orb-core"></div>
-              </div>
-              <div class="hero-status-text">
-                <h2 id="hero-status-title" class="hero-title">Durdu</h2>
-                <p id="hero-uptime" class="hero-sub">Proxy kapalı</p>
-              </div>
-            </div>
-            <div class="hero-actions">
-              <button id="btn-start-all" class="btn btn-glass btn-hero btn-all-in-one" type="button" title="Proxy ve VPN'i tek tıkla birlikte başlat (Ctrl+Shift+V)">
-                <svg class="ico"><use href="#i-lock"></use></svg>
-                <span>VPN + Proxy</span>
-              </button>
-              <button id="btn-toggle-proxy" class="btn btn-glass btn-hero" type="button" title="Proxy başlat veya durdur (Ctrl+Shift+S)">
-                <svg class="ico"><use href="#i-play"></use></svg>
-                <span id="btn-toggle-label">Başlat</span>
-              </button>
-              <button id="btn-toggle-theme" class="icon-btn icon-btn-lg" type="button" title="Açık / Koyu tema değiştir" aria-label="Tema değiştir">
-                <svg class="ico"><use id="theme-toggle-ico" href="#i-sun"></use></svg>
-              </button>
-              <button id="btn-info-top" class="icon-btn icon-btn-lg" type="button" title="Kurulum rehberi ve bağlantı tanılama (F1)" aria-label="Bilgi ve tanılama">
-                <svg class="ico"><use href="#i-info"></use></svg>
-              </button>
-            </div>
+</details>
+              <p>Portal IPv4 kullanır. VPN’in paylaşılan bağlantıya da uygulandığını doğrulamak için telefonun çıkış adresini kontrol edin.</p><p>HTTP ve SOCKS5 ayarlarınız korunur. Erişim Portalı açıkken önce cihazı onaylayın. Otomatik bağlantılar Windows paylaşımını kullanır. Proxy kota ve çıkış seçimleri yalnızca proxy trafiğine uygulanır.</p>
+              <div><button class="btn" id="guest-help">Manuel bağlantı rehberi</button></div>
+            </article>
           </div>
-
-          <div class="hero-bottom">
-            <div class="hero-metrics">
-              <div class="metric-item">
-                <span class="metric-lbl">Anlık hız</span>
-                <span id="hero-speed" class="metric-val">0.00 <small>Mbps</small></span>
+          <div id="page-pcfilter" class="page dashboard" role="tabpanel"><h2 class="page-title">Bu bilgisayar · Reklam Engelleyici</h2>            <div id="ab-local-pc-card" class="subcard ab-local-card">
+              <div class="ab-local-left">
+                <span class="ab-local-ico" aria-hidden="true"><svg class="ico"><use href="#i-pc"></use></svg></span>
+                <div class="ab-local-meta">
+                  <div class="ab-local-head">
+                    <strong>Bu bilgisayarı koru</strong>
+                    <span id="ab-local-state-badge" class="badge badge-cyan">Aktif</span>
+                  </div>
+                  <p class="muted ab-local-desc">Windows proxy ayarlarına uyan uygulamaları yerel olarak filtreler. Etkin nokta gerekmez. Bağlı cihazların filtresi ayrıdır.</p>
+                </div>
               </div>
-              <div class="metric-item">
-                <span class="metric-lbl">Toplam veri</span>
-                <span id="hero-data" class="metric-val">0 B</span>
-              </div>
+              <label class="toggle-md" aria-label="Bu bilgisayarda reklam engellemeyi aç veya kapat">
+                <input id="ab-local-pc-toggle" type="checkbox" class="toggle-input" checked>
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
             </div>
 
-            <div class="hero-badges">
-              <button id="vpn-pill" class="status-pill vpn-pill is-off" type="button" title="OpenVPN durumunu aç">
-                <span id="vpn-pill-dot" class="vpn-dot is-off" aria-hidden="true"></span>
-                <span id="vpn-pill-text">VPN: Kesildi</span>
-              </button>
-              <div id="hotspot-pill" class="status-pill pill-warn">
-                <svg class="ico"><use href="#i-wifi"></use></svg>
-                <span id="hotspot-text">Mobil erişim noktası: Kontrol ediliyor...</span>
-              </div>
-              <button id="btn-open-hotspot" class="btn btn-warn btn-sm hidden" type="button">
-                <svg class="ico"><use href="#i-external"></use></svg>
-                <span>Aç</span>
-              </button>
-              <button id="btn-dikkat" class="btn btn-warn btn-sm hidden" type="button" title="TTL veya IPv6 sızıntı uyarısı — incelemek için tıklayın">
-                <svg class="ico"><use href="#i-alert"></use></svg>
-                <span>Dikkat</span>
-              </button>
+
+            <article class="traffic-panel"><div class="dash-head"><b>Kategoriler</b><span id="pc-stats"></span></div><div id="pc-cats"></div></article>
+            <article class="traffic-panel"><div class="dash-head"><b>Site tercihleri</b><span id="pc-count"></span></div>
+            <p>Alan adını ekleyin. Aynı adres için son seçiminiz geçerlidir.</p>
+            <form id="pc-form" class="guest-line"><select class="input" id="pc-type"><option value="deny">Engelle</option><option value="allow">İzin ver</option></select>
+            <input class="input" id="pc-host" placeholder="ornek.com" required maxlength="253"><button class="btn btn-primary">Ekle</button></form>
+            <input class="input" id="pc-search" type="search" aria-label="Site ara" placeholder="Listede ara…"><div id="pc-rules"></div></article></div>
+          <div id="page-traffic" class="page dashboard" role="tabpanel"><h2 class="page-title">Canlı Trafik</h2>
+            <article class="traffic-panel"><b>Wi-Fi ve Ethernet</b><div id="traffic-list"></div><p>Değerler ağ adaptörlerinin toplam trafiğini içerir. Yerel ağ verileri de ölçüme dahildir.</p>
+            <div id="traffic-graph"></div></article></div>
+          <div id="page-about" class="page dashboard" role="tabpanel"><h2 class="page-title">Quantum Proxy 4.1.0</h2>
+          <article class="traffic-panel"><b>Ağ ve erişim yönetimi</b><p>Bağlantıları, yerel filtreleri ve hesapları bu bilgisayardan yönetin. Windows paylaşımı ile manuel proxy ayrı çalışır.</p>
+          <p>Uygulama yönlendirmesi için sing-box kullanılır. Lisans ve sürüm bilgileri uygulamanın route-engine klasöründedir.</p></article></div>
+          <div id="page-accounts" class="page dashboard" role="tabpanel"><h2 class="page-title">Kullanıcı Yönetimi</h2><article class="traffic-panel">
+              <div class="dash-head"><b>Hesaplar</b><button class="btn btn-glass" data-jump="guests">Erişim Portalı</button></div>
+              <p>Her hesap iki cihazla başlar. Onaydan önce sınırı değiştirebilirsiniz. E-posta adresleri kullanıcı beyanıdır.</p>
+              <output id="new-password"></output><div id="accounts-body"></div>
+            </article>
+            <article class="traffic-panel">
+              <div class="dash-head"><b>Portal bağlantısı</b><button class="btn btn-primary" data-setting="sec-tls">Sertifika Yönetimi</button></div>
+            </article></div>
+          <div id="page-network" class="page dashboard" role="tabpanel">
+            <h2 class="page-title">Bağlantı Yönetimi</h2>
+            <div class="dash-grid">
+              <div><span id="net-wifi-name">Wi-Fi</span><strong id="net-wifi">—</strong><span id="net-wifi-count"></span></div>
+              <div><span id="net-ethernet-name">Ethernet</span><strong id="net-ethernet">—</strong><span id="net-ethernet-count"></span></div>
+              <button id="net-scan">Adaptörler<strong>Yenile ↻</strong></button>
             </div>
+            <div class="traffic-panel"><b>Bağlantılar</b><div id="line-details"></div>
+            </div><article id="app-routing" class="traffic-panel">
+              <div class="dash-head"><b>Windows uygulamaları</b><span id="apps-state" role="status">Kapalı</span></div>
+              <p>TCP ve UDP · Uygulama içinde proxy ayarı gerekmez. Yeni bağlantılar için çıkış seçin.</p>
+              <div class="guest-line">
+                <select class="input" id="net-program" aria-label="Çalışan uygulamalar"><option value="">Çalışan uygulamalar</option></select>
+                <button class="btn btn-glass" id="net-refresh">Yenile</button>
+                <button class="btn btn-glass" id="net-browse">Dosyadan seç…</button>
+              </div>
+              <div id="app-lines"></div>
+              <div class="dash-head">
+                <button class="btn btn-glass" id="net-store">Seçimleri kaydet</button>
+                <button id="apps-toggle" class="btn btn-primary">Yönlendirmeyi başlat</button>
+              </div>
+              <p>Yönetici izniyle geçici bir sanal adaptör kullanılır. Diğer uygulamalar varsayılan hattan çıkar. Yerel PC reklam filtresi duraklatılır. VPN ile birlikte çalışmaz. Seçim aynı .exe adını taşıyan tüm işlemler için geçerlidir.</p>
+            </article></div>
+          <div id="page-diagnostics" class="page dashboard" role="tabpanel">
+            <h2 class="page-title">Tanılama</h2>
+            <p id="diag-result"></p>
+            <button id="diag-open" class="btn btn-glass">Bağlantı tanılama ve kurulum rehberi</button>
+            <button id="diag-local" class="btn btn-glass">Yerel ağ ve rota kontrolü</button>
+            <button id="diag-signature" class="btn btn-glass">Güncelleme dosyasının imzasını kontrol et</button>
+            <button id="diag-export" class="btn btn-glass">Kimlik bilgisi içermeyen tanılama raporunu kaydet</button>
+            <article class="subcard set-card">
+              <h3 class="page-title">İsteğe bağlı çıkış testi</h3>
+              <p>Başlatınca ipify, bu bilgisayarın dış IPv4 ve varsa IPv6 adresini görür. Windows DNS çözümleyicisine example.com sorulur. Bu kontrol DNS sızıntısını kesin olarak belirlemez. Sonuçlar kaydedilmez.</p>
+              <button id="diag-online" class="btn btn-glass">IP ve DNS kontrolünü başlat</button>
+              <p id="diag-online-result" role="status"></p>
+            </article>
+            <details class="subcard set-card">
+              <summary>Son 10 VPN bağlantısının kalitesi</summary>
+              <div id="diag-quality"></div>
+            </details>
+            <h3 class="page-title">Bu oturumdaki bildirimler</h3>
+            <div id="diag-notices"></div>
           </div>
-        </section>
-
-        <!-- SAYFA KONTEYNERİ -->
-        <section class="page-stage glass-panel" id="page-stage">
-          <!-- 1. CİHAZLAR SAYFASI -->
-          <div id="page-devices" class="page active" role="tabpanel">
+          <div id="page-devices" class="page" role="tabpanel">
             <div class="page-head">
               <div class="page-head-left">
                 <h3 class="page-title">Bağlı Cihazlar</h3>
@@ -529,23 +707,6 @@
               </div>
             </div>
 
-            <div id="ab-local-pc-card" class="subcard ab-local-card">
-              <div class="ab-local-left">
-                <span class="ab-local-ico" aria-hidden="true"><svg class="ico"><use href="#i-pc"></use></svg></span>
-                <div class="ab-local-meta">
-                  <div class="ab-local-head">
-                    <strong>Bu bilgisayarı da koru</strong>
-                    <span id="ab-local-state-badge" class="badge badge-cyan">Aktif</span>
-                  </div>
-                  <p class="muted ab-local-desc">Hotspot kapalı olsa bile bu PC'deki tarayıcı ve uygulamalarda reklamları engeller; uygulama kapanınca sistem ayarı otomatik geri alınır.</p>
-                </div>
-              </div>
-              <label class="toggle-md" aria-label="Bu bilgisayarda reklam engellemeyi aç veya kapat">
-                <input id="ab-local-pc-toggle" type="checkbox" class="toggle-input" checked>
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </label>
-            </div>
-
             <div id="ab-exempt-warn" class="vpn-warn-banner hidden" role="status">
               <svg class="ico"><use href="#i-alert"></use></svg>
               <span id="ab-exempt-warn-text" class="grow">Bazı cihazlar reklam engelleyiciden muaf tutuluyor — bu cihazlarda reklamlar engellenmez.</span>
@@ -729,7 +890,11 @@
                   <span id="usage-online-pill" class="badge badge-cyan hidden">0 bağlı</span>
                   <span id="usage-offline-pill" class="badge badge-muted hidden">0 çevrimdışı</span>
                 </div>
-                <span class="usage-panel-hint">Grafik için bir cihaz seçin</span>
+                <div class="action-bar hidden" id="usage-pages">
+                  <button id="usage-prev" class="btn btn-sm btn-glass" aria-label="Önceki sayfa">‹</button>
+                  <span id="usage-number"></span>
+                  <button id="usage-next" class="btn btn-sm btn-glass" aria-label="Sonraki sayfa">›</button>
+                </div>
               </div>
 
               <div class="usage-col-head usage-grid" id="usage-col-hdr">
@@ -904,12 +1069,16 @@
           <div id="page-settings" class="page" role="tabpanel">
             <div class="settings-layout">
               <nav class="settings-toc" aria-label="Ayar bölümleri">
+                <button id="settings-local" class="btn btn-glass">Bu cihaz</button>
+                <button id="settings-network" class="btn btn-glass">Bağlantı</button>
+                <button class="toc-btn" data-sec="sec-tls">Portal ve HTTPS</button>
+                <button class="toc-btn" data-sec="sec-routes">Proxy çıkışı</button>
                 <button class="toc-btn active" data-sec="sec-appearance" type="button">Görünüm</button>
-                <button class="toc-btn" data-sec="sec-conn" type="button">Bağlantı</button>
+                <button class="toc-btn" data-sec="sec-conn" type="button">Proxy portları</button>
                 <button class="toc-btn" data-sec="sec-access" type="button">Cihaz Erişimi</button>
                 <button class="toc-btn" data-sec="sec-net" type="button">Ağ</button>
                 <button class="toc-btn" data-sec="sec-auth" type="button">Kimlik Doğrulama</button>
-                <button class="toc-btn" data-sec="sec-leak" type="button">TTL ve Sızıntı</button>
+                <button class="toc-btn" data-sec="sec-leak" type="button">TTL ve Rota</button>
                 <button class="toc-btn" data-sec="sec-win" type="button">Windows</button>
                 <button class="toc-btn" data-sec="sec-backup" type="button">Yedekleme</button>
               </nav>
@@ -922,22 +1091,108 @@
                     <p class="muted">Açık veya koyu tema seçin. Üst alan rengi bulunduğunuz sekmeye ve o özelliğin durumuna göre otomatik değişir.</p>
                   </div>
                   <div class="set-switch-row">
+                    <label for="pref-language">Menü dili / Menu language</label>
+                    <select id="pref-language" class="input"><option value="tr">Türkçe</option><option value="en">English (preview)</option></select>
+                  </div>
+                  <div class="set-switch-row">
                     <span>Uygulama teması</span>
                     <div class="seg-tabs" role="group" aria-label="Tema seçimi">
+                      <button id="btn-theme-system" class="seg-btn" type="button">Sistem</button>
                       <button id="btn-theme-dark" class="seg-btn active" type="button">Koyu Tema</button>
                       <button id="btn-theme-light" class="seg-btn" type="button">Açık Tema</button>
                     </div>
                   </div>
                 </article>
 
+                <article class="subcard set-card">
+                  <div class="set-switch-row"><label for="pref-accent">Vurgu rengi</label>
+                    <select id="pref-accent" class="input"><option value="default">Varsayılan</option><option value="teal">Turkuaz</option><option value="violet">Mor</option></select>
+                  </div>
+                  <label class="set-switch-row">Kompakt görünüm<input id="pref-compact" type="checkbox"></label>
+                  <label class="set-switch-row">Dar menü<input id="pref-narrow" type="checkbox"></label>
+                  <label class="set-switch-row">Hareketi azalt<input id="pref-still" type="checkbox"></label>
+                </article>
                 <!-- Bağlantı -->
+                <section id="sec-tls" class="subcard set-card dashboard"><h2 class="page-title">Sertifika Yönetimi</h2>
+            <article class="traffic-panel">
+              <div class="dash-head"><b>Erişim Portalı · HTTPS</b><span id="cert-mode"></span></div>
+              <div class="guest-line"><strong id="cert-domain"></strong>
+                <span id="cert-validity"></span></div>
+              <div id="cert-expiry"></div>
+              <div id="cert-feedback" role="status" aria-live="polite" aria-atomic="true">
+                <span id="cert-spinner" aria-hidden="true" hidden></span>
+                <div><strong id="cert-heading" hidden></strong><p id="cert-status"></p></div>
+              </div>
+              <div class="guest-line">
+                <button class="btn btn-glass" data-jump="guests">Erişim Portalı</button>
+                <button class="btn btn-glass" id="cert-clean" hidden>Bekleyen TXT kaydını temizle</button>
+                <button class="btn btn-glass" id="cert-forget" hidden>Otomatik yenilemeyi kapat ve token’ı sil</button>
+              </div>
+            </article>
+            <article class="traffic-panel">
+              <b>DuckDNS ile sertifika al</b>
+              <p>Alan adı Let’s Encrypt üzerinden doğrulanır. DuckDNS’te geçici bir TXT kaydı oluşturulur. IP adresi değiştirilmez ve modemden port açmanız gerekmez.</p>
+              <form id="cert-form" autocomplete="off">
+                <div class="cert-fields">
+                  <label>DuckDNS alan adı<input class="input" name="host" required></label>
+                  <label>DuckDNS token<input class="input" type="password" name="token" autocomplete="off" required minlength="20" maxlength="128" placeholder="Yalnızca buraya girin"></label>
+                  <label>Ağ sorumlusu<input class="input" name="owner" required maxlength="100"></label>
+                  <label>İletişim e-postası<input class="input" name="contact" required type="email"></label>
+                </div>
+                <p>Ağ sorumlusu ve e-posta portalın aydınlatma metninde görünür. Sertifika alındığında alan adı herkese açık sertifika kayıtlarında yer alabilir.</p>
+                <label><input type="checkbox" name="auto"> Uygulama açıkken otomatik yenile. Token’ı Windows hesabımla şifreleyerek sakla.</label>
+                <label><input type="checkbox" name="accept" required> Let’s Encrypt abone sözleşmesini kabul ediyorum.</label>
+                <div class="guest-line"><button type="button" class="btn btn-glass" id="cert-terms">Sözleşmeyi aç</button>
+                <button type="submit" id="cert-submit" class="btn btn-primary">Sertifika al ve üyeliği etkinleştir</button></div>
+              </form>
+              <p>Başvuru sürerken uygulamayı açık bırakın. İşlem yarıda kalırsa temizleme için şifrelenmiş geçici kayıt tutulur.</p>
+            </article>
+          <details id="account-settings"><summary id="account-title">Mevcut PEM dosyalarıyla manuel ayarla</summary>
+              <p>Telefonların güvendiği bir alan adı sertifikası ve ona ait yerel PEM anahtarı gerekir. Sertifika uyarılarını geçmeyin. Bilgileri kaydedince tek kullanımlık davetler yerini hesap girişine bırakır.</p>
+              <form id="account-form">
+                <label>Portal alan adı<input class="input" name="host" required placeholder="portal.ornek.com"></label>
+                <label>Ağ sorumlusu<input class="input" required name="owner" maxlength="100"></label>
+                <label>İletişim adresi<input class="input" type="email" name="contact" required></label>
+                <label>Sertifika zinciri · PEM dosya yolu<input class="input" name="cert" required></label>
+                <label>Özel anahtar · PEM dosya yolu<input class="input" name="key" required></label>
+                <button class="btn btn-primary">Üyeliği etkinleştir</button>
+              </form>
+              <p>KVKK ve sözleşme metinleri taslaktır. Paylaşıma açmadan önce veri işleme koşullarınıza göre inceleyin.</p>
+              </details></section>
+                <section id="sec-routes" class="subcard set-card dashboard"><div id="network-controls" class="traffic-panel">
+              <div class="dash-head"><label for="net-mode">Proxy çıkışı</label>
+                <select class="input" id="net-mode"><option value="off">Kapalı · Windows</option><option value="auto">Otomatik · Yük ve gecikme</option><option value="wifi">Wi-Fi</option><option value="ethernet">Ethernet</option></select>
+              </div>
+              <p id="net-status" role="status"></p>
+              <div class="net-edit">
+                <select class="input" id="net-kind" aria-label="Hedef türü"><option value="devices">Cihaz IP</option><option value="domains">Alan adı</option></select>
+                <input class="input" id="net-target" aria-label="Hedef" placeholder="192.168.137.50" list="net-hints">
+                <datalist id="net-hints"></datalist>
+                <select class="input" id="net-line" aria-label="Hat"><option value="wifi">Wi-Fi</option><option value="ethernet">Ethernet</option><option value="auto">Otomatik</option></select>
+                <button class="btn btn-glass" id="net-add">Ekle</button>
+              </div>
+              <div id="net-entries"></div>
+              <div class="dash-head"><span>Öncelik sırası · Uygulama → alan adı → cihaz → varsayılan</span>
+              <button id="net-save" class="btn btn-primary">Kaydet</button></div>
+            </div>
+            <p>Bu bölüm proxy istemcilerini yönetir. SOCKS5 ile IPv4 UDP desteklenir. VPN ve Kill Switch önceliklidir.</p>
+          </section>
                 <article id="sec-conn" class="subcard set-card">
                   <div class="set-head">
-                    <h4>Bağlantı</h4>
+                    <h4>Manuel proxy</h4>
                     <p class="muted">HTTP ve SOCKS5 dinleme portları. Proxy yalnızca Mobil Etkin Nokta arayüzünde otomatik dinler.</p>
                   </div>
                   <div class="set-row wrap">
-                    <div class="field-wrap">
+                    <label class="set-switch-row"><input type="checkbox" id="set-portal-required"> Yalnızca portal açıkken onaylı cihazlara izin ver</label>
+                    <p class="muted">Portal durunca manuel proxy de durur. Bu seçeneği kapatırsanız manuel proxy portal dışında kendi erişim ayarlarıyla çalışabilir.</p>
+                  </div>                  <div class="set-switch-row">
+                    <div class="set-switch-lbl">
+                      <span>Manuel proxy’yi otomatik başlat</span>
+                      <span class="tip-icon" data-tip="Portal zorunluysa portal başlatıldığında, bağımsız kullanımda uygulama açılışında etkin nokta hazırsa başlar."><svg class="ico"><use href="#i-info"></use></svg></span>
+                    </div>
+                    <label class="toggle-md"><input id="set-auto-start" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                  </div>
+<div class="set-row wrap"><div class="field-wrap">
                       <label class="field-lbl" for="set-http-port">HTTP Port</label>
                       <input id="set-http-port" class="input mono input-sm" type="number" min="1" max="65535" value="3128">
                       <span id="err-http-port" class="field-err"></span>
@@ -992,12 +1247,14 @@
                 <article id="sec-net" class="subcard set-card">
                   <div class="set-head">
                     <h4>Ağ ve Hız</h4>
+                    <label class="set-switch-row"><span>Hız testinde tek bağlantı kullan</span><input type="checkbox" id="set-speedtest-light"></label>
+                    <p class="muted">İndirme ve yüklemede eş zamanlı istekleri azaltır. Ölçüm, hattın en yüksek hızından düşük çıkabilir.</p>
                     <p class="muted">Dış hedeflere bağlantıda IP protokol tercihi ve yerel DNS önbellekleme.</p>
                   </div>
                   <div class="set-switch-row">
                     <div class="set-switch-lbl">
                       <span>Sadece IPv4 kullan</span>
-                      <span class="tip-icon" data-tip="Açıkken hedef sunuculara yalnızca IPv4 üzerinden bağlanılır; operatör veya VPN IPv6 sızıntısı engellenir."><svg class="ico"><use href="#i-info"></use></svg></span>
+                      <span class="tip-icon" data-tip="Açıkken hedef sunuculara yalnızca IPv4 üzerinden bağlanılır."><svg class="ico"><use href="#i-info"></use></svg></span>
                     </div>
                     <label class="toggle-md"><input id="set-ipv4-only" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
                   </div>
@@ -1048,10 +1305,10 @@
                   <span id="err-auth" class="field-err"></span>
                 </article>
 
-                <!-- TTL ve Sızıntı Kontrolü -->
+                <!-- TTL ve Rota Kontrolü -->
                 <article id="sec-leak" class="subcard set-card">
                   <div class="set-head">
-                    <h4>TTL ve Sızıntı Kontrolü</h4>
+                    <h4>TTL ve Rota Kontrolü</h4>
                     <p class="muted">IPv4 TTL, IPv6 Hop Limit, aktif VPN bağdaştırıcısı ve olası IPv6 çıkışı.</p>
                   </div>
                   <div class="leak-grid">
@@ -1084,13 +1341,6 @@
                     <label class="toggle-md"><input id="set-startup" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
                   </div>
                   <div class="divider"></div>
-                  <div class="set-switch-row">
-                    <div class="set-switch-lbl">
-                      <span>Uygulama açılınca proxy'yi otomatik başlat</span>
-                      <span class="tip-icon" data-tip="Mobil erişim noktası açıksa Quantum Proxy başlatıldığında paylaşımı kendiliğinden devreye alır."><svg class="ico"><use href="#i-info"></use></svg></span>
-                    </div>
-                    <label class="toggle-md"><input id="set-auto-start" type="checkbox" class="toggle-input"><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
-                  </div>
                   <div class="divider"></div>
                   <div class="set-switch-row">
                     <div class="set-switch-lbl">
@@ -1396,7 +1646,7 @@
           <ol class="vpn-guide-steps">
             <li>
               <strong>1. OpenVPN Motoru ve Sürücüsü:</strong>
-              <span><code>openvpn.exe</code> bu uygulamanın içinde gömülü olarak gelir. Ancak yeni bir Windows bilgisayarda ilk kez VPN kullanıyorsanız sanal ağ sürücüsü (TAP / DCO) gerekir. Sürücü eksik görünüyorsa resmi <strong>OpenVPN Community Windows (.msi)</strong> kurulumunu <code>openvpn.net/community-downloads</code> adresinden indirip kurmanız yeterlidir.</span>
+              <span>OpenVPN motorunu kurup <code>openvpn.exe</code> dosyasını seçin. yeni bir Windows bilgisayarda ilk kez VPN kullanıyorsanız sanal ağ sürücüsü (TAP / DCO) gerekir. Sürücü eksik görünüyorsa resmi <strong>OpenVPN Community Windows (.msi)</strong> kurulumunu <code>openvpn.net/community-downloads</code> adresinden indirip kurmanız yeterlidir.</span>
               <div class="action-bar" style="margin-top:6px;">
                 <button id="btn-vpn-dl-ovpn" class="btn btn-glass btn-xs" type="button"><svg class="ico"><use href="#i-external"></use></svg><span>OpenVPN İndirme Sayfasını Aç</span></button>
               </div>
@@ -1407,7 +1657,7 @@
             </li>
             <li>
               <strong>3. Ülke Sunucu Dosyaları (.ovpn):</strong>
-              <span>Varsayılan ülke sunucuları (<code>Hollanda</code>, <code>Romanya</code>, <code>Norveç</code>, <code>Polonya</code>, <code>İsviçre</code>) kurulum paketiyle birlikte hazır gelir. Ek veya güncel <code>.ovpn</code> dosyası eklemek isterseniz web panelde <strong>Windows / UDP</strong> seçip indirerek <strong>OpenVPN Klasörü</strong> içine kopyalayın ve <strong>Yeniden Tara</strong>'ya basın.</span>
+              <span>VPN sağlayıcınızın sunduğu <code>.ovpn</code> dosyası eklemek isterseniz web panelde <strong>Windows / UDP</strong> seçip indirerek <strong>OpenVPN Klasörü</strong> içine kopyalayın ve <strong>Yeniden Tara</strong>'ya basın.</span>
             </li>
             <li>
               <strong>4. Bağlanın:</strong>
@@ -1418,7 +1668,7 @@
 
         <!-- Sürücü eksikse kısa uyarı -->
         <div id="vpns-drv-warn" class="fix-box hidden">
-          <p class="fix-warn">Bu bilgisayarda Windows OpenVPN sanal ağ sürücüsü algılanmadı. <strong>openvpn.exe</strong> gömülü olsa da ilk bağlantı için resmi OpenVPN Windows (.msi) sürücüsü gerekir — kurulum adımları için yukarıdaki <strong>(i)</strong> simgesine tıklayın.</p>
+          <p class="fix-warn">Bu bilgisayarda Windows OpenVPN sanal ağ sürücüsü algılanmadı. İlk bağlantı için resmi OpenVPN Windows (.msi) sürücüsü gerekir — kurulum adımları için yukarıdaki <strong>(i)</strong> simgesine tıklayın.</p>
         </div>
 
         <!-- Hesap ve Program Ayarları formu -->

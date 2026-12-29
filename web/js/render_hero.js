@@ -62,7 +62,8 @@ export function getHeaderPalette(pageKey, snap, theme) {
   if (pageKey === "settings") {
     return isLight ? ["#DCE2EE", "#E8ECF4"] : ["#3A435D", "#2A3248"];
   }
-  // Varsayılan: Cihazlar sekmesi (Proxy çalışıyor / durdu)
+  if (["overview","network","pcfilter","guests","accounts","traffic","diagnostics","about"].includes(pageKey))
+    return isLight ? ["#dae6fb","#eef3ff"] : ["#243258","#192339"];
   if (running) return isLight ? ["#CBECE6", "#DCF2EE"] : ["#246A67", "#29526D"];
   return isLight ? ["#F2D4DC", "#F5E2E7"] : ["#7A3041", "#5A2A38"];
 }
@@ -107,6 +108,8 @@ function animateCaptionColor(targetHex, isDark) {
 }
 
 export function applyThemeDom(theme) {
+  const system = document.body.dataset.system === "true";
+  if (system) theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   const norm = theme === "light" ? "light" : "dark";
   curTheme = norm;
   document.body.dataset.theme = norm;
@@ -119,8 +122,9 @@ export function applyThemeDom(theme) {
   if (icoUse) icoUse.setAttribute("href", norm === "light" ? "#i-moon" : "#i-sun");
   if (btn) btn.title = norm === "light" ? "Koyu temaya geç" : "Açık temaya geç";
 
-  document.getElementById("btn-theme-dark")?.classList.toggle("active", norm === "dark");
-  document.getElementById("btn-theme-light")?.classList.toggle("active", norm === "light");
+  document.getElementById("btn-theme-system")?.classList.toggle("active", system);
+  document.getElementById("btn-theme-dark")?.classList.toggle("active", !system && norm === "dark");
+  document.getElementById("btn-theme-light")?.classList.toggle("active", !system && norm === "light");
 }
 
 export function updateHeaderAccent(pageKey, snap) {
@@ -231,7 +235,7 @@ export function initHero({ api, getSnap, applySnap, onOpenInfo, onJumpLeaks, onJ
 
 export function renderHero(snap, activePage) {
   const isRunning = Boolean(snap.running);
-  document.body.dataset.state = isRunning ? "running" : "stopped";
+  document.body.dataset.state = (isRunning || snap.guest?.active || snap.network?.native?.active) ? "running" : "stopped";
   if (snap.settings?.ui_theme) {
     applyThemeDom(snap.settings.ui_theme);
   }
@@ -244,7 +248,7 @@ export function renderHero(snap, activePage) {
   const useToggle = btnToggle?.querySelector("use");
 
   if (isRunning) {
-    titleEl.textContent = "Çalışıyor";
+    titleEl.textContent = "Proxy açık";
     uptimeEl.textContent = formatUptime(snap.uptime_sec);
     lblToggle.textContent = "Durdur";
     btnToggle.classList.add("btn-stop");
@@ -256,8 +260,8 @@ export function renderHero(snap, activePage) {
     btnToggle.classList.add("btn-stop");
     useToggle?.setAttribute("href", "#i-x");
   } else {
-    titleEl.textContent = "Durdu";
-    uptimeEl.textContent = "Proxy kapalı";
+    titleEl.textContent = snap.guest?.active ? "Portal açık" : snap.network?.native?.active ? "Yönlendirme açık" : "Bu bilgisayar";
+    uptimeEl.textContent = snap.network?.native?.active ? "Uygulamalar için özel hat seçimi" : "Windows bağlantısı";
     lblToggle.textContent = "Başlat";
     btnToggle.classList.remove("btn-stop");
     useToggle?.setAttribute("href", "#i-play");

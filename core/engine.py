@@ -12,6 +12,7 @@ from core.access import AccessController
 from core.adblock_providers import BlocklistProviderManager
 from core.dns_cache import DNSCache
 from core.domain_tracker import DomainTracker
+from core.routing import Router
 from core.http_proxy import handle_http_client
 from core.limiter import LimiterManager
 from core.quota import DeviceControlManager
@@ -45,6 +46,8 @@ class ProxyEngine:
 
         self.running = False
         self.buffer_size = BUFFER_SIZE
+        self.app_profiles = cfg.get("app_routes", {})
+        self.router = Router(cfg.get("routing", {}))
         self.connect_timeout = CONNECT_TIMEOUT
         self.idle_timeout = IDLE_TIMEOUT
 
@@ -78,6 +81,8 @@ class ProxyEngine:
         self.vpn_auto_switch: bool = bool(cfg.get("vpn_auto_switch", False))
         self.vpn_auto_reconnect: bool = bool(cfg.get("vpn_auto_reconnect", True))
         self.vpn_locked_server: str = str(cfg.get("vpn_locked_server", ""))
+        self.speedtest_light = bool(cfg.get("speedtest_light", False))
+        self.proxy_requires_portal = bool(cfg.get("proxy_requires_portal", True))
         self.auto_start_on_launch: bool = bool(cfg.get("auto_start_on_launch", False))
         self.tray_notifications: bool = bool(cfg.get("tray_notifications", True))
         self.adblock_local_pc: bool = bool(cfg.get("adblock_local_pc", True))
@@ -98,6 +103,19 @@ class ProxyEngine:
             allow_new=bool(cfg["allow_new_devices"]),
             adblock=bool(cfg["adblock_enabled"]),
         )
+        # Seed the PC filter once from the previous shared configuration.
+        pc_dir = self.storage.base_dir / "pc_filter"
+        first = not (pc_dir / "adblock.json").exists()
+        pc_storage = Storage(pc_dir)
+        if first:
+            initial = self.storage.load_adblock()
+            initial.update(enabled=self.adblock_local_pc and self.access.adblock_enabled,
+                           stats={}, exempt_devices=[], migrated_v2=True)
+            pc_storage.save_adblock(initial)
+            pc_storage.save_whitelist(set(self.access.get_whitelist()))
+            pc_storage.save_custom_domains(self.access.get_custom_domains())
+        self.pc_filter = AccessController(pc_storage)
+        self.adblock_local_pc = self.pc_filter.adblock_enabled
         self.blocklists = BlocklistProviderManager(
             base_dir,
             on_domains_changed=self.access.set_provider_domains,
@@ -118,6 +136,8 @@ class ProxyEngine:
     def save_settings(self):
         quotas, schedules = self.controls.export_settings()
         self.storage.save_settings({
+            "app_routes": self.app_profiles,
+            "routing": self.router.config,
             "http_port": self.http_port,
             "socks_port": self.socks_port,
             "ipv4_only": self.ipv4_only,
@@ -141,6 +161,8 @@ class ProxyEngine:
             "vpn_auto_switch": self.vpn_auto_switch,
             "vpn_auto_reconnect": self.vpn_auto_reconnect,
             "vpn_locked_server": self.vpn_locked_server,
+            "speedtest_light": self.speedtest_light,
+            "proxy_requires_portal": self.proxy_requires_portal,
             "auto_start_on_launch": self.auto_start_on_launch,
             "tray_notifications": self.tray_notifications,
             "ui_theme": self.ui_theme,
@@ -161,6 +183,8 @@ class ProxyEngine:
         self.vpn_auto_switch = bool(cfg.get("vpn_auto_switch", False))
         self.vpn_auto_reconnect = bool(cfg.get("vpn_auto_reconnect", True))
         self.vpn_locked_server = str(cfg.get("vpn_locked_server", ""))
+        self.speedtest_light = bool(cfg.get("speedtest_light", False))
+        self.proxy_requires_portal = bool(cfg.get("proxy_requires_portal", True))
         self.auto_start_on_launch = bool(cfg.get("auto_start_on_launch", False))
         self.tray_notifications = bool(cfg.get("tray_notifications", True))
         self.adblock_local_pc = bool(cfg.get("adblock_local_pc", True))
@@ -170,6 +194,8 @@ class ProxyEngine:
         self.limiter.per_device_limits = {str(k): float(v) for k, v in (cfg.get("per_device_limits") or {}).items()}
         self.controls.load_from_settings(cfg.get("per_device_quotas", {}), cfg.get("per_device_schedules", {}))
         self.access.reload_from_storage(allow_new=bool(cfg["allow_new_devices"]))
+        self.pc_filter.reload_from_storage(allow_new=True)
+        self.adblock_local_pc = self.pc_filter.adblock_enabled
         self.stats.reload_from_storage()
         self.domains.reload_from_storage()
 
@@ -215,6 +241,8 @@ class ProxyEngine:
         """Yalnızca hotspot alt ağı (+ 127.0.0.1) istemcilerini kabul eder; VPN Kill Switch, kota ve duraklatmayı denetler."""
         if self._vpn_blocked:
             return False, "VPN Kill Switch"
+        if getattr(self, "guest_guard", None) and not self.guest_guard(ip):
+            return False, "Misafir onayı bekleniyor"
         if not self.access.is_ip_in_allowed_network(ip):
             return False, "Hotspot alt ağı dışı IP reddedildi"
         status = self.access.evaluate_device_status(ip)
@@ -374,6 +402,7 @@ class ProxyEngine:
         self.domains.save_stats()
         self.access.save_approved()
         self.access.persist_adblock()
+        self.pc_filter.persist_adblock()
         self.stats.add_log(self.bind_ip or "127.0.0.1", "SİSTEM", "SİSTEM", "Proxy Durduruldu")
 
     async def _start_servers(self):
@@ -441,8 +470,14 @@ class ProxyEngine:
                     if isinstance(res, tuple) and len(res) == 2:
                         self.safe_close_writer(res[1])
 
-    async def open_target(self, host: str, port: int):
+    async def open_target(self, host: str, port: int, client_ip="", client_writer=None):
         """Hedefe yerel DNS önbelleği + Happy Eyeballs (250 ms) ile bağlanır; bayat IP olursa taze DNS'e düşer."""
+        if self.router.config["mode"] != "off":
+            async with asyncio.timeout(self.connect_timeout):
+                pair = await self.router.connect(self, host, port, client_ip, client_writer)
+            if pair:
+                self.enable_tcp_nodelay(pair[1])
+                return pair
         family = socket.AF_INET if self.ipv4_only else 0
         is_literal_ip = True
         try:
