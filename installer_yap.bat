@@ -98,8 +98,8 @@ if exist "OpenVPN" (
 )
 
 REM QuantumProxy.exe yanina dogrudan Uninstall.exe derle (Windows .NET csc.exe ile 5 KB yerel WinExe)
-set "CSC_EXE=%SystemRoot%\Microsoft.NET\Framework64\v4.1.00319\csc.exe"
-if not exist "!CSC_EXE!" set "CSC_EXE=%SystemRoot%\Microsoft.NET\Framework\v4.1.00319\csc.exe"
+set "CSC_EXE=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if not exist "!CSC_EXE!" set "CSC_EXE=%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
 if exist "!CSC_EXE!" if exist "installer\uninstall_launcher.cs" (
     echo [4b/6] Uninstall.exe kaldirici baslaticisi derleniyor...
     set "ICON_ARG="
@@ -123,8 +123,8 @@ if errorlevel 1 (
 
 REM 5) Inno Setup ile tek dosya kurulum paketi olustur (Defender anlik kilitlerine karsi 5 deneme)
 if not exist "%~dp0release" mkdir "%~dp0release" >nul 2>&1
-if exist "%~dp0release\QuantumProxy_4.1.0_Setup.exe" del /F /Q "%~dp0release\QuantumProxy_4.1.0_Setup.exe" >nul 2>&1
-echo [6/6] QuantumProxy_4.1.0_Setup.exe kurulum paketi olusturuluyor...
+if exist "%~dp0release\QuantumProxy_4.2.0_Setup.exe" del /F /Q "%~dp0release\QuantumProxy_4.2.0_Setup.exe" >nul 2>&1
+echo [6/6] QuantumProxy_4.2.0_Setup.exe kurulum paketi olusturuluyor...
 set "ISCC_OK=0"
 for %%A in (1 2 3 4 5) do (
     if "!ISCC_OK!"=="0" (
@@ -148,9 +148,9 @@ REM Gecici derleme klasorlerini temizle
 if exist "%STAGE_ROOT%" rmdir /S /Q "%STAGE_ROOT%" >nul 2>&1
 if exist "%WORK_DIR%" rmdir /S /Q "%WORK_DIR%" >nul 2>&1
 
-set "SETUP_EXE=%~dp0release\QuantumProxy_4.1.0_Setup.exe"
+set "SETUP_EXE=%~dp0release\QuantumProxy_4.2.0_Setup.exe"
 if not exist "%SETUP_EXE%" (
-    echo [HATA] QuantumProxy_4.1.0_Setup.exe olusturulamadi.
+    echo [HATA] QuantumProxy_4.2.0_Setup.exe olusturulamadi.
     goto :fail
 )
 

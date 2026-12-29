@@ -14,39 +14,24 @@
 
 ---
 
-## 3.2.0 önizlemesi
+## Quantum Proxy 4.2.0
 
-### Windows uygulamalarını yönlendirme
+**[Windows x64 kurulum paketini indir](https://github.com/Uzumahmet/quantum-proxy/releases/download/v4.2.0/QuantumProxy_4.2.0_Setup.exe)** · [Sürüm notları](https://github.com/Uzumahmet/quantum-proxy/releases/tag/v4.2.0) · [Geçmiş sürümler](https://github.com/Uzumahmet/quantum-proxy/releases)
 
-1. Önceki Quantum Proxy örneğini sistem tepsisinden tamamen kapatın. Birden çok örneğin aynı Windows otomatik proxy ayarını yönetmesine izin vermeyin.
-2. **İnternet Yönetimi → Windows uygulamaları** bölümünü açın. Wi-Fi ve USB bağlantısı için **Yenile** ile adaptörleri kontrol edin. Bağdaştırıcı adı değişmiş olsa da donanım türü ve etkin IPv4 varsayılan rotası kullanılır. Aynı türde birden fazla uygun hat varsa seçim uygulanmaz.
-3. Chrome, Discord ve Steam için ayrı ayrı **Varsayılan**, **Wi-Fi** veya **Ethernet** seçin. Örneğin Chrome için Wi-Fi, Discord ve Steam için Ethernet belirleyin. **Yönlendirmeyi başlat** düğmesini kullanın ve Windows yönetici iznini onaylayın. Windows uygulamaları için hotspot açmanız, proxy portu girmeniz veya üstteki proxy sunucusunu başlatmanız gerekmez.
-4. Önceden açık oturumlarda uygulamayı yeniden başlatmak gerekebilir. Hat değiştirmek için **Durdur** düğmesini kullanın, tercihi değiştirip yeniden başlatın. Tercihler korunur, sanal adaptör yeniden başlatmada otomatik etkinleşmez.
+![Quantum Proxy 4.2.0 VPN haritası, örnek sunucularla koyu tema](docs/vpn-4.2.png)
 
-**Kapsam** — Uygulama modu Windows x64 üzerinde sing-box motoruyla geçici bir sanal adaptör oluşturur. İnternet trafiği adaptörden geçer. İşlem adı eşleşen TCP ve UDP akışları seçili fiziksel hatta gönderilir. Eşleşmeyen akışlar motorun otomatik belirlediği varsayılan hat üzerinden çıkar. Yerel ağlar kapsam dışındadır. Windows sistem DNS çözümleyicisinin sorguları her zaman uygulamayla aynı hattan çıkmayabilir. Uygulama seçimi gizlilik veya kesin ağ yalıtımı garantisi vermez.
+### İlk kullanım
 
-- Chrome için chrome.exe, Discord için Discord.exe, DiscordPTB.exe ve DiscordCanary.exe, Steam için steam.exe, steamwebhelper.exe ve steamservice.exe tanınır. Oyunlar ve bağımsız güncelleyiciler farklı işlemlerdir.
-- Uygulama modu çalışırken Quantum Proxy kendi yerel PC reklam proxy’sini duraklatır ve durdurulduğunda önceki tercihine döner. Başka bir kurumsal proxy varsa uygulamanın yerine proxy işlemi görülebilir.
-- OpenVPN bağlantısı ile uygulama modu birbirini dışlar. Hotspot Kill Switch ayrı olarak proxy istemcilerini korur. Uygulama modu bir VPN değildir. Bir hattın kesilmesi açık bağlantıları düşürebilir.
-- Ayrı çalıştırılan [sing-box 1.14.12](https://github.com/SagerNet/sing-box/releases/tag/v1.14.12) kendi lisansı kapsamındadır. Kaynaktan çalıştırırken önce python tools/fetch_engine.py komutuyla resmi Windows paketini hazırlayın. Arşiv ve motor SHA-256 denetiminden geçer. Kurulum paketinde motor bulunur. OpenVPN programı ve kişisel sunucu profilleri dahil değildir.
+- **Bu bilgisayar** bölümünde Bağlantı Yönetimi’ni açın. Çalışan bir uygulamayı veya bir .exe dosyasını seçin. Wi-Fi ya da Ethernet atayın ve yönlendirmeyi başlatın. Yönetici onayından sonra yeni TCP ve UDP bağlantıları seçtiğiniz hattı kullanır. Uygulama adıyla eşleşen tüm işlemler etkilenir. İki hattı aynı anda farklı uygulamalar için kullanabilirsiniz. Tek bir bağlantının hızı iki hattın toplamı olmaz.
+- **Genel Bakış → Proxy başlat** telefonların Wi-Fi ile oturum açmasını başlatır. Etkin nokta kapalıysa Windows ayarlarını açar ve 90 saniye bekler. Windows yönetici iznini verip Proxy durumunu kontrol edin. Paylaşımı bitirirken önce etkin noktayı kapatın. HTTP ve SOCKS5 seçenekleri Proxy sayfasındaki Manuel proxy bölümündedir.
+- **Reklam Engelleyici** bu bilgisayarda Windows proxy ayarlarını kullanan uygulamaları filtreler. Uygulama yönlendirmesi sırasında yerel filtre duraklar. Bağlı cihazların filtresi ayrı yönetilir.
+- **VPN** haritasındaki işaretler örnek rota noktalarıdır. Kullanılabilir sunucular kendi OpenVPN profillerinize bağlıdır. VPN ayarlarında bağlantı, sunucu arama, güvenlik ve hesap bölümleri bulunur. VPN ile fiziksel uygulama yönlendirmesi birlikte kullanılamaz.
 
-### Proxy istemcileri
+[Telefon girişi, HTTPS ve ağ paylaşımı rehberi](QUANTUM_4.md) · [Harita verisi, Natural Earth 1:50m](https://www.naturalearthdata.com/) (kamu malı)
 
-HTTP, CONNECT ve SOCKS5 TCP yanında IPv4 UDP ASSOCIATE desteklenir. UDP için istemcinin SOCKS5 UDP desteği gerekir. Standart telefon HTTP proxy ayarı UDP iletmez. UDP oturumu TCP kontrol bağlantısına ve istemci adresine bağlıdır. Parçalanmış SOCKS paketleri, yerel hedefler ve IPv6 UDP adresleri desteklenmez. Oturum başına en fazla 64 uzak akış açılır. Yanıt alınmayan akışlar 90 saniyede kapatılır.
+Haritayı yeniden üretmek için Natural Earth [ülke sınırlarını](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson) build/ne50.json olarak kaydedin. Shapely 2.1 yüklü geliştirme ortamında python tools/build_map.py komutunu çalıştırın. Uygulama haritayı çevrimdışı kullanır.
 
-**Proxy çıkışı** bölümü ayrı çalışır. Cihaz adresi, alan adı veya yerel proxy’ye ulaşan işlem adı için hat belirleyip kaydedin. VPN ve Kill Switch, fiziksel hat tercihinden önce gelir. Otomatik mod TCP bağlantı sürelerini, başarısızlıkları ve eşzamanlı bağlantı isteklerini kullanır. UDP aynı hedefe ait iletileri tek hatta tutar. Hatların tek bir indirmede hızlarını toplamaz.
-
-### Görünüm ve tanılama
-
-Genel Bakış son 60 hız örneğini ve günlük sayaçları gösterir. Cihazların sağ tık menüsü profil ve çıkış seçimini açar. Geçmiş ekranı 25 cihazı bir sayfada gösterir. Ayarlar içinde İngilizce menü önizlemesi bulunur. Ayrıntılı bölümler ve birçok hata mesajı henüz Türkçedir.
-
-İsteğe bağlı dış kontrol ipify üzerinden dış IPv4 ve IPv6 adreslerini okur, sistem çözücüsüne example.com sorar. DNS sızıntısı kanıtı oluşturmaz. Tanılama raporuna IP adresleri dahil edilmez. Tanılama ekranında son 10 VPN denemesi ve yerel güncelleme dosyası için imza denetimi vardır. Sadece geçerli, aynı sertifika ile imzalanmış, daha yeni bir Quantum Proxy paketi kabul edilir. İmzasız önizleme güven zinciri kuramaz. Doğrulama dosyayı çalıştırmaz.
-
-### Saklama ve testler
-
-Proxy parolası mevcut Windows hesabına bağlı DPAPI ile kaydedilir. Eski ayarlar ilk açılışta taşınır. Eski ZIP yedekler geriye dönük temizlenmez. Yeni yedekler proxy kimliğini ve yerel yönlendirme tercihlerini içermez. Geri yükleme yerel kimliği korur ve önceki verileri tarihli bir ZIP dosyasına kaydeder. Bu dosya cihaz bilgileri içerebilir.
-
-Python 3.12 ortamında bağımlılıkları güncellemek için `python -m pip install -r requirements.txt` kullanın. Yerel testler `python -B -m unittest discover -s tests`, geçici verilerle Edge arayüz testi `python -B tools/ui_smoke.py` ile çalışır. Dış bağlantı testi için PowerShell içinde `$env:QP_ONLINE_TESTS='1'` ayarlanır.
+3.1.0–4.0.3 arşiv etiketleri yalnızca yükleyici bilgisi ve SHA-256 özeti içerir. O sürümler için Releases bölümündeki .exe dosyasını kullanın. 4.1.0 ve sonraki sürümlerin kaynak kodu da etiketlidir.
 
 ## 📖 Tanıtım
 
@@ -153,7 +138,7 @@ quantum-proxy/
 
 ---
 
-## 🛠️ Kurulum (Windows)
+## 🛠️ Kaynaktan kurulum (Windows)
 
 ### Gereksinimler
 

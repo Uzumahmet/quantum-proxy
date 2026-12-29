@@ -72,13 +72,23 @@ save_app_profiles:async p=>{sample.network.native.profiles={...p};return {ok:tru
   return {ok:true,veri:sample.certificate};
 },guest_action:async(a,v)=>{
   guestCmd = a+" "+v;
+  if(a==="start")sample.guest.active=true;
   sample.guest.seconds=600;
   return {ok:true,veri:{code:"01234567",state:sample.guest}};
 }},{get:(o,k)=>o[k]|| (async()=>({ok:true}))})};
 window.onload=async()=>{
+  try {
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   await wait(1700);
   if(!document.querySelector('#dash-chart').getAttribute('d')) errors.push('chart');
+  sample.vpn.setup_complete=true;
+  sample.hotspot={...sample.hotspot,status:"açık",ip:"192.168.137.1"};
+  sample.guest.active=false;
+  const quick=document.getElementById("quick-proxy");
+  await wait(1550);
+  quick.click();
+  await wait(100);
+  if (!guestCmd.startsWith("start") || !document.getElementById("page-overview").classList.contains("active")) errors.push("quick start");
   for (const theme of ['dark','light']) {
     const lang = document.getElementById("pref-language");
     lang.value = theme === "light" ? "en":"tr";
@@ -140,6 +150,18 @@ window.onload=async()=>{
       }
     }
     if (btn.dataset.page !== "overview" && document.querySelector(".hero").offsetHeight && !document.querySelector("#page-overview.is-leaving")) errors.push("persistent header");
+    if (btn.dataset.page === "vpn") {
+      if(!document.querySelector("#geo-land .map-countries")||document.querySelectorAll("#geo-land .geo-region").length!==6)errors.push("geography");
+      document.getElementById("btn-vpn-settings").click();
+      for(const tab of document.querySelectorAll("[data-vpn-tab]")){
+        tab.click();
+        const panel=document.querySelector("[data-vpn-panel]:not([hidden])");
+        if(panel?.dataset.vpnPanel!==tab.dataset.vpnTab)errors.push("vpn tabs");
+      }
+      document.getElementById("btn-close-vpn-settings").click();
+    }
+    if(btn.dataset.page==="pcfilter" && !document.getElementById("pc-shield").offsetWidth)errors.push("local shield");
+    if(btn.dataset.page==="guests" && document.getElementById("manual-options").open)errors.push("proxy details");
     if (btn.dataset.page === "network") {
       if(document.getElementById("line-details").getBoundingClientRect().bottom >
          document.getElementById("app-routing").getBoundingClientRect().top) errors.push("line overlap");
@@ -176,6 +198,7 @@ window.onload=async()=>{
     if (page && page.scrollWidth>page.clientWidth+3) errors.push('overflow '+page.id);
   }
   }
+  } catch(err) {errors.push(String(err)+' '+err.stack);}
   await fetch('/results',{method:'POST',body:errors.length ? errors.join(' | ') : 'PASS'});
 };
 """, encoding="utf8")
@@ -187,7 +210,7 @@ window.onload=async()=>{
                 command = [str(edge), "--headless", "--disable-gpu", "--no-first-run",
                            "--disable-background-networking", "--disable-extensions",
                            "--user-data-dir="+str(tmp/("profile"+size+scale)), "--force-device-scale-factor="+scale, "--window-size="+size,
-                           "--virtual-time-budget=24000", "--dump-dom",
+                           "--virtual-time-budget=30000", "--dump-dom",
                            f"http://127.0.0.1:{server.server_port}/"]
                 server.result = ""
                 result = subprocess.run(command, capture_output=True, timeout=35)
@@ -198,7 +221,7 @@ window.onload=async()=>{
                     time.sleep(0.1)
                 title = server.result or title
                 if not title:
-                    print(result.returncode, result.stderr[-450:])
+                    print(result.returncode,len(result.stdout),result.stderr[-450:])
                 print(size, scale, title[:350])
                 if title != "PASS":
                     server.shutdown()

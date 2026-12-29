@@ -152,3 +152,56 @@ body[data-still=true] #cert-spinner {animation:none}
 #page-network .dash-grid{flex:none}
 #page-network .dash-head{gap:12px;flex-wrap:wrap}
 #page-guests .traffic-panel p,#page-pcfilter .traffic-panel p{margin:3px 0;line-height:1.5}
+
+/* Offline geographic layer and controls */
+#vpn-map-bg{background:radial-gradient(ellipse at 49% 47%,#193d5b,#111e38 85%);mask-image:none;-webkit-mask-image:none;--land:#294765;--coast:#52718c;--pin:#172945;--ink:#ecf6ff;--home:#708bfd;--spot:#68c9f2;--live:#48dbbc}
+body[data-theme="light"] #vpn-map-bg{background:radial-gradient(ellipse at 50% 46%,#eef9ff,#cee3f4);--land:#fcfdff;--coast:#b1c8dc;--pin:#fff;--ink:#243457;--home:#5860dc;--spot:#297dc8;--live:#008673}
+#geo-land{pointer-events:none}
+#geo-land .geo-grid{fill:none;stroke:var(--coast);stroke-width:1;opacity:.37}
+#geo-land .map-countries path{fill:var(--land);stroke:var(--coast);stroke-width:1.15;transition:none}
+#geo-land path.geo-region{fill:color-mix(in srgb,var(--land),var(--spot) 17%);stroke:color-mix(in srgb,var(--coast),var(--spot) 40%)}
+#geo-land #map-poly-Türkiye{fill:color-mix(in srgb,var(--land),var(--home) 28%);stroke:var(--home)}
+#geo-land .map-countries path.is-active{fill:color-mix(in srgb,var(--land),var(--live) 45%);stroke:var(--live)}
+#vpn-europe-map .map-nodes > g{--tone:var(--coast);cursor:pointer;outline:none}
+#vpn-europe-map .map-nodes .available{--tone:var(--spot)}
+#vpn-europe-map #map-home-tr{--tone:var(--home)}
+#vpn-europe-map .map-nodes .is-active{--tone:var(--live)}
+#vpn-europe-map .map-nodes rect,#vpn-europe-map .map-nodes .node-ring{fill:var(--pin);stroke:var(--tone);stroke-width:2}
+#vpn-europe-map .map-nodes .node-halo{fill:var(--tone);opacity:.22}
+#vpn-europe-map .map-nodes .node-core{fill:var(--tone)}
+#vpn-europe-map .map-nodes text{fill:var(--ink);text-anchor:middle;stroke:none;font-size:18px;font-weight:650}
+#vpn-europe-map .map-nodes g:is(:focus-visible,:hover) rect{stroke:var(--ink);stroke-width:3}
+#vpn-europe-map .map-nodes g:is(:focus-visible,:hover) .node-halo{opacity:.48}
+#geo-credit{position:absolute;left:18px;bottom:88px;font-size:10px;color:var(--text-2);pointer-events:none;z-index:1}
+#vpn-settings-backdrop .modal-card{width:min(940px,94vw);height:auto;max-width:94vw;max-height:89vh}
+#vpn-settings-backdrop [hidden]{display:none!important}
+#vpn-settings-backdrop .modal-body{min-height:0;overflow:auto}
+.vpn-tabs{display:flex;gap:4px;flex-wrap:wrap;padding:5px;background:var(--glass-row-hover);border-radius:13px}
+.vpn-tabs button{border:0;color:var(--text-2);font:inherit;font-size:14px;background:none;flex:1;padding:10px 8px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.vpn-tabs button[aria-pressed=true]{background:var(--brand-grad);color:white;font-weight:600}
+#vpn-search{max-width:400px}
+#manual-options summary{display:flex;align-items:center;color:var(--text);gap:10px}
+#manual-options summary:before{content:"＋";color:var(--accent)}
+#manual-options[open] summary:before{content:"−"}
+#manual-options>summary span{font-weight:400;color:var(--text-2);margin-left:auto}
+#manual-options>.guest-line{margin:14px 0}
+#page-guests .traffic-panel{padding:20px;gap:13px}
+#page-guests .traffic-panel p{max-width:70ch}
+#page-guests summary{color:var(--text)}
+#guest-warning{font-size:12px}
+#guest-error:empty{display:none}
+#ab-local-pc-card{flex:none}
+#page-pcfilter .ab-stage .ab-pop,#page-pcfilter .ab-shield-ring{animation:none}
+#dash-rx,#dash-tx,#hero-speed{font-variant-numeric:tabular-nums}
+#traffic-graph div{transition:height .55s ease}
+@media(prefers-reduced-motion:reduce){#traffic-graph div{transition:none}}
+
+#vpn-europe-map .water-labels{fill:var(--ink);opacity:.52;font-size:12px;letter-spacing:2.4px;text-anchor:middle;pointer-events:none}
+#vpn-europe-map .flag{pointer-events:none}
+#vpn-settings-backdrop .modal-body{flex:0 1 auto}
+#vpn-settings-backdrop [data-vpn-panel]{margin:0}
+#vpn-settings-backdrop .modal-card:has([data-vpn-tab="servers"][aria-pressed="true"]){height:min(655px,89vh)}
+#page-pcfilter #ab-local-pc-card .ab-stage-desc{max-width:min(420px,64%)}
+#page-pcfilter #ab-local-pc-card[data-paused=true] .ab-pop{display:none}
+#page-pcfilter #ab-local-pc-card[data-paused=true]{background:var(--glass-sub)}
+#page-guests #quick-access:not([hidden]){display:grid;gap:10px}

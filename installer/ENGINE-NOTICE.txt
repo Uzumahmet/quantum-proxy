@@ -1,4 +1,4 @@
-Quantum Proxy 4.1.0 uses a separate, unmodified sing-box executable for Windows x64.
+Quantum Proxy 4.2.0 uses a separate, unmodified sing-box executable for Windows x64.
 Version 1.14.12, Copyright (C) 2022 nekohasekai and contributors.
 The engine is distributed under GPL-3.0-or-later with its upstream LICENSE.
 Corresponding source and build instructions:

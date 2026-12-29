@@ -76,8 +76,8 @@ export function onVpnTabActivated(snap) {
 }
 
 // Sürüklenebilir ve yakınlaştırılabilir Avrupa + Türkiye haritası görünüm kutusu
-const MAP_DEFAULT_VB = { x: -10, y: -35, w: 1480, h: 1070 };
-const MAP_BOUNDS = { minX: -260, maxX: 1380, minY: -140, maxY: 1120, minW: 720, maxW: 1960 };
+const MAP_DEFAULT_VB = { x: 160, y: 60, w: 1140, h: 868 };
+const MAP_BOUNDS = { minX: -330, maxX: 1840, minY: -270, maxY: 1300, minW: 470, maxW: 1650 };
 let mapVb = { ...MAP_DEFAULT_VB };
 
 function applyMapViewBox() {
@@ -86,8 +86,8 @@ function applyMapViewBox() {
   const aspect = MAP_DEFAULT_VB.h / MAP_DEFAULT_VB.w;
   mapVb.w = Math.max(MAP_BOUNDS.minW, Math.min(MAP_BOUNDS.maxW, mapVb.w));
   mapVb.h = mapVb.w * aspect;
-  mapVb.x = Math.max(MAP_BOUNDS.minX, Math.min(MAP_BOUNDS.maxX - mapVb.w * 0.4, mapVb.x));
-  mapVb.y = Math.max(MAP_BOUNDS.minY, Math.min(MAP_BOUNDS.maxY - mapVb.h * 0.4, mapVb.y));
+  mapVb.x = Math.max(MAP_BOUNDS.minX, Math.min(MAP_BOUNDS.maxX - mapVb.w, mapVb.x));
+  mapVb.y = Math.max(MAP_BOUNDS.minY, Math.min(MAP_BOUNDS.maxY - mapVb.h, mapVb.y));
   svg.setAttribute("viewBox", `${mapVb.x.toFixed(1)} ${mapVb.y.toFixed(1)} ${mapVb.w.toFixed(1)} ${mapVb.h.toFixed(1)}`);
 }
 
@@ -96,6 +96,26 @@ function initMapPanZoom() {
   const svg = document.getElementById("vpn-europe-map");
   if (!box || !svg) return;
 
+  const land = document.getElementById("geo-land");
+  fetch("assets/europe.svg").then(r => {
+    if (!r.ok) throw Error();
+    return r.text();
+  }).then(raw => {
+    const doc = new DOMParser().parseFromString(raw,"image/svg+xml");
+    if (!doc.querySelector(".map-countries")) throw Error();
+    land.replaceChildren(...Array.from(doc.documentElement.children));
+    updateMap(lastVpnSnap?.active_country,lastVpnSnap?.state === "Bağlı");
+  }).catch(() => showToast("Harita yüklenemedi. Sunucu listesini kullanabilirsiniz.","warning"));
+  svg.addEventListener("keydown",e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-country]")) {
+      e.preventDefault();
+      if (!e.repeat) e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+    }
+  });
+  let frame;
+  function paint() {
+    if (!frame) frame=requestAnimationFrame(() => { frame=0;applyMapViewBox(); });
+  }
   let dragging = false;
   let startClientX = 0;
   let startClientY = 0;
@@ -103,7 +123,7 @@ function initMapPanZoom() {
   let startVbY = 0;
 
   box.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.target.closest("[data-country]")) return;
     dragging = true;
     mapDragged = false;
     startClientX = e.clientX;
@@ -121,11 +141,10 @@ function initMapPanZoom() {
     if (Math.hypot(dxPx, dyPx) >= 5) mapDragged = true;
     const rect = box.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    // preserveAspectRatio="slice" ölçeğini hesapla
-    const scale = Math.min(mapVb.w / rect.width, mapVb.h / rect.height);
+    const scale = Math.max(mapVb.w / rect.width, mapVb.h / rect.height);
     mapVb.x = startVbX - dxPx * scale;
     mapVb.y = startVbY - dyPx * scale;
-    applyMapViewBox();
+    paint();
   });
 
   const endDrag = (e) => {
@@ -142,15 +161,16 @@ function initMapPanZoom() {
     e.preventDefault();
     const factor = e.deltaY > 0 ? 1.12 : 0.89;
     const rect = box.getBoundingClientRect();
-    const rx = (e.clientX - rect.left) / Math.max(1, rect.width);
-    const ry = (e.clientY - rect.top) / Math.max(1, rect.height);
+    const scale = Math.max(mapVb.w / rect.width, mapVb.h / rect.height);
+    const rx = .5 + (e.clientX - rect.left - rect.width/2)*scale/mapVb.w;
+    const ry = .5 + (e.clientY - rect.top - rect.height/2)*scale/mapVb.h;
     const oldW = mapVb.w;
     const oldH = mapVb.h;
     mapVb.w = Math.max(MAP_BOUNDS.minW, Math.min(MAP_BOUNDS.maxW, oldW * factor));
     const newH = mapVb.w * (MAP_DEFAULT_VB.h / MAP_DEFAULT_VB.w);
     mapVb.x += (oldW - mapVb.w) * rx;
     mapVb.y += (oldH - newH) * ry;
-    applyMapViewBox();
+    paint();
   }, { passive: false });
 
   const zoomCenter = (factor) => {
@@ -225,6 +245,15 @@ export function initVpn({ api, applySnap }) {
   const modalBd = document.getElementById("vpn-settings-backdrop");
 
   initMapPanZoom();
+  const tabs = modalBd.querySelectorAll("[data-vpn-tab]");
+  tabs.forEach(tab => tab.onclick = () => {
+    const id = tab.dataset.vpnTab;
+    tabs.forEach(t=>t.setAttribute("aria-pressed",t===tab));
+    modalBd.querySelectorAll("[data-vpn-panel]").forEach(p=>p.hidden=p.dataset.vpnPanel!==id);
+    modalBd.querySelector(".modal-body").scrollTop=0;
+    resetPasswordMask("vpn-pass","btn-vpn-eye");
+  });
+  document.getElementById("vpn-search").oninput=filterServers;
 
   document.getElementById("btn-vpn-settings")?.addEventListener("click", openVpnSettings);
   document.getElementById("btn-close-vpn-settings")?.addEventListener("click", closeVpnSettings);
@@ -424,7 +453,7 @@ export function initVpn({ api, applySnap }) {
   document.getElementById("vpn-europe-map")?.addEventListener("click", async (e) => {
     if (mapDragged) return;
     if (e.target.closest("#map-home-tr")) {
-      showToast("Mevcut konumunuz: Türkiye. Bağlanmak için haritadan bir Avrupa ülkesi seçin.", "info");
+      showToast("Türkiye rota başlangıcını temsil eder. Bağlanmak için sunucu seçin.", "info");
       return;
     }
     const node = e.target.closest(".map-node[data-country]");
@@ -434,6 +463,10 @@ export function initVpn({ api, applySnap }) {
       return;
     }
     const country = node.dataset.country;
+    if (!(lastVpnSnap?.smart?.servers || []).some(s=>s.country===country)) {
+      showToast(country+" için sunucu profili bulunamadı.","info");
+      return;
+    }
     const res = await api.vpn_connect_country(country, exeInp.value, userInp.value, passInp.value);
     if (res.veri && !res.veri.relaunching) applySnap(res.veri);
     showToast(res.mesaj, res.ok ? "info" : "error");
@@ -491,7 +524,15 @@ function updateMap(activeCountry, isConnected) {
   const svg = document.getElementById("vpn-europe-map");
   if (!svg) return;
   let activeNode = null;
+  const servers = lastVpnSnap?.smart?.servers || [];
   svg.querySelectorAll(".map-node").forEach((n) => {
+    const pool = servers.filter(s => s.country === n.dataset.country);
+    const hint = n.dataset.country + (pool.length ? " · "+pool.length+" sunucu" + (pool[0].latency_label ? " · "+pool[0].latency_label : "") : " · Profil yok");
+    if (n.getAttribute("aria-label") !== hint) {
+      n.setAttribute("aria-label",hint);
+      n.querySelector("title").textContent = hint;
+      n.classList.toggle("available",pool.length>0);
+    }
     const isAct = Boolean(isConnected && activeCountry && n.dataset.country === activeCountry);
     n.classList.toggle("is-active", isAct);
     if (isAct) activeNode = n;
@@ -521,6 +562,17 @@ function updateMap(activeCountry, isConnected) {
   }
 }
 
+function filterServers() {
+  const query = document.getElementById("vpn-search").value.trim().toLocaleLowerCase("tr");
+  const rows = document.getElementById("vpn-score-list").children;
+  let visible = 0;
+  for(const row of rows) {
+    row.hidden = !row.querySelector(".vpn-score-name").textContent.toLocaleLowerCase("tr").includes(query);
+    if(!row.hidden) visible++;
+  }
+  document.getElementById("vpn-no-match").hidden = !rows.length || !!visible;
+}
+
 function renderScoreboard(v) {
   const smart = v.smart || {};
   const servers = smart.servers || [];
@@ -544,6 +596,7 @@ function renderScoreboard(v) {
     emptyBox.classList.remove("hidden");
     hdr.classList.add("hidden");
     list.innerHTML = "";
+    filterServers();
     lastScoreSig = "empty";
     return;
   }
@@ -584,6 +637,7 @@ function renderScoreboard(v) {
     row.children[4].textContent = s.drops_24h === 0 ? "Hiç kesilmedi" : `${s.drops_24h} kez kesildi`;
     list.appendChild(row);
   }
+  filterServers();
 }
 
 export function renderVpn(snap) {

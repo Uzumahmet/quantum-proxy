@@ -1,5 +1,7 @@
 // Translate only known UI elements. Device and domain names are never rewritten.
 const labels = {
+  "Proxy başlat":"Start proxy","Wi-Fi ile oturum açma":"Wi-Fi sign-in","HTTPS ve sertifika":"HTTPS and certificate",
+  "Bağlantı tanılaması":"Connection diagnostics","Manuel proxy · HTTP ve SOCKS5":"Manual proxy · HTTP and SOCKS5",
   "Bu cihaz":"This device","Portal ve HTTPS":"Portal and HTTPS","Proxy çıkışı":"Proxy routing","Proxy portları":"Proxy ports",
   "Çalışan uygulama seç…":"Select running app…","Çalışan uygulamalar":"Running apps","Dosyadan seç…":"Browse…",
   "Seçimleri kaydet":"Save selection","Yenile":"Refresh","Proxy ayarları":"Proxy settings",

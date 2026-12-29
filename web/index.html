@@ -83,7 +83,7 @@
           </button>
           <button type="button" class="nav-item" role="tab" aria-selected="false" data-page="accounts"><svg class="ico"><use href="#i-devices"></use></svg><span>Kullanıcı Yönetimi</span></button>
           <button class="nav-item" data-page="guests" role="tab" aria-selected="false" type="button">
-            <svg class="ico"><use href="#i-lock"></use></svg><span>Erişim Portalı</span>
+            <svg class="ico"><use href="#i-lock"></use></svg><span>Proxy</span>
             <span id="guest-badge" class="nav-count hidden">0</span>
           </button>
           <button class="nav-item" data-page="adblock" role="tab" aria-selected="false" type="button">
@@ -151,7 +151,7 @@
               </div>
             </div>
             <div class="hero-actions">
-              <button class="btn btn-glass" data-jump="guests">Erişim Portalı</button>
+              <button class="btn btn-primary" id="quick-proxy">Proxy başlat</button>
               <button id="btn-toggle-theme" class="icon-btn icon-btn-lg" type="button" title="Açık / Koyu tema değiştir" aria-label="Tema değiştir">
                 <svg class="ico"><use id="theme-toggle-ico" href="#i-sun"></use></svg>
               </button>
@@ -196,7 +196,7 @@
 
             <div class="dash-grid summary">
               <button data-jump="pcfilter">Bilgisayar filtresi<strong id="sum-pc"></strong></button>
-              <button data-jump="guests">Erişim Portalı<strong id="sum-portal"></strong></button>
+              <button data-jump="guests">Proxy<strong id="sum-portal"></strong></button>
               <button data-jump="accounts">Bekleyen hesaplar<strong id="sum-pending"></strong></button>
             </div>
             <div id="welcome-tip" class="dash-head hidden">
@@ -227,13 +227,13 @@
             </div>
           </div>
           <div id="page-guests" class="page dashboard" role="tabpanel">
-            <h2 class="page-title">Erişim Portalı</h2>
+            <h2 class="page-title">Proxy</h2>
             <article class="traffic-panel">
-              <div class="dash-head"><b>Otomatik oturum açma</b><strong id="guest-state" role="status">Kapalı</strong></div>
-              <p>Windows mobil etkin noktasını açın. Erişim Portalı’nı başlatıp yönetici izni verdikten sonra Wi-Fi bilgilerini paylaşın.</p>
+              <div class="dash-head"><b>Wi-Fi ile oturum açma</b><strong id="guest-state" role="status">Kapalı</strong></div>
+              <p id="guest-guide">Etkin noktayı açın. Proxy’yi başlatıp Windows iznini verdikten sonra Wi-Fi bilgilerini paylaşın.</p>
               <div class="guest-line"><button class="btn btn-primary" id="guest-toggle">Başlat</button>
                 <button class="btn" id="guest-settings">Etkin nokta ayarları</button></div>
-              <p id="guest-warning">Uygulama kapanırsa veya bu modu durdurursanız Windows internet paylaşımı onaysız devam edebilir.</p>
+              <p id="guest-warning">Proxy durursa Windows paylaşımı onaysız sürebilir. Önce etkin noktayı kapatın.</p>
               <div id="guest-error" role="alert"></div>
             </article>
             <article class="traffic-panel">
@@ -244,11 +244,11 @@
               </form>
               <output id="guest-code" aria-live="polite"></output></div>
               <div class="dash-head"><b id="account-mode"></b><button class="btn btn-glass" data-jump="accounts">Kullanıcı Yönetimi</button></div>
-              <p>Telefonda Wi-Fi ağına bağlanın ve oturum açma bildirimine dokunun. Ekran açılmazsa QR kodu okutun veya bu adresi açın.</p>
+              <p>Telefonda “Ağda oturum aç” bildirimine dokunun veya QR kodu okutun.</p>
               <div class="guest-line"><img id="guest-qr" alt="Portal giriş adresi" width="130" height="130" hidden>
               <b id="guest-url"></b><span id="portal-validity"></span><button class="btn btn-glass" data-setting="sec-tls">HTTPS ve sertifika</button></div>
-              <div id="guest-detection" class="filter-line" role="status"></div>
-              <p>Android bağlantı denetimini Wi-Fi ağına katılırken yapar. Portalı açtıktan sonra telefonda ağı yeniden bağlayın. Manuel proxy gerekmez.</p>
+              <details><summary>Bağlantı tanılaması</summary><div id="guest-detection" class="filter-line" role="status"></div>
+              <p>Android bağlantı denetimini Wi-Fi ağına katılırken yapar. Portalı açtıktan sonra telefonda ağı yeniden bağlayın. Manuel proxy gerekmez.</p></details>
             </article>
             <article class="traffic-panel">
               <div class="dash-head"><b>Tek kullanımlık erişim istekleri</b><label><input type="checkbox" id="guest-remember" checked> Cihazı hatırla</label></div>
@@ -256,7 +256,7 @@
               <p>Hatırlanan cihazlar aynı Wi-Fi adresiyle tekrar bağlandığında giriş yapmaz. Özel MAC adresi değişirse yeniden onay gerekir.</p>
             </article>
             <article class="traffic-panel">
-              <div class="dash-head"><b>Manuel proxy · HTTP ve SOCKS5</b><span id="proxy-detail"></span></div>
+              <details id="manual-options"><summary>Manuel proxy · HTTP ve SOCKS5 <span id="proxy-detail"></span></summary>
               <div class="guest-line">              <button id="btn-start-all" class="btn btn-glass btn-hero btn-all-in-one" type="button" title="Proxy ve VPN'i tek tıkla birlikte başlat (Ctrl+Shift+V)">
                 <svg class="ico"><use href="#i-lock"></use></svg>
                 <span>VPN + Proxy</span>
@@ -290,28 +290,60 @@
           </button>
         </section>
 </details>
-              <p>Portal IPv4 kullanır. VPN’in paylaşılan bağlantıya da uygulandığını doğrulamak için telefonun çıkış adresini kontrol edin.</p><p>HTTP ve SOCKS5 ayarlarınız korunur. Erişim Portalı açıkken önce cihazı onaylayın. Otomatik bağlantılar Windows paylaşımını kullanır. Proxy kota ve çıkış seçimleri yalnızca proxy trafiğine uygulanır.</p>
-              <div><button class="btn" id="guest-help">Manuel bağlantı rehberi</button></div>
+              <p>Portal IPv4 kullanır. VPN’in paylaşılan bağlantıya da uygulandığını doğrulamak için telefonun çıkış adresini kontrol edin.</p><p>HTTP ve SOCKS5 ayarlarınız korunur. Proxy açıkken önce cihazı onaylayın. Otomatik bağlantılar Windows paylaşımını kullanır. Proxy kota ve çıkış seçimleri yalnızca proxy trafiğine uygulanır.</p>
+              <div><button class="btn" id="guest-help">Manuel bağlantı rehberi</button></div></details>
             </article>
           </div>
-          <div id="page-pcfilter" class="page dashboard" role="tabpanel"><h2 class="page-title">Bu bilgisayar · Reklam Engelleyici</h2>            <div id="ab-local-pc-card" class="subcard ab-local-card">
-              <div class="ab-local-left">
-                <span class="ab-local-ico" aria-hidden="true"><svg class="ico"><use href="#i-pc"></use></svg></span>
-                <div class="ab-local-meta">
-                  <div class="ab-local-head">
-                    <strong>Bu bilgisayarı koru</strong>
-                    <span id="ab-local-state-badge" class="badge badge-cyan">Aktif</span>
-                  </div>
-                  <p class="muted ab-local-desc">Windows proxy ayarlarına uyan uygulamaları yerel olarak filtreler. Etkin nokta gerekmez. Bağlı cihazların filtresi ayrıdır.</p>
+          <div id="page-pcfilter" class="page dashboard" role="tabpanel"><h2 class="page-title">Bu bilgisayar · Reklam Engelleyici</h2>            <div id="ab-local-pc-card" class="subcard ab-stage" data-enabled="on">
+              <!-- Kapalıyken sağda ve solda beliren açılır reklam/takipçi pencereleri; açıkken dağılıp kaybolur -->
+              <div class="ab-popups" aria-hidden="true">
+                <div class="ab-pop pop-l1">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>AD</em></div>
+                  <div class="pop-body"><div class="pop-line w70"></div><div class="pop-line w45"></div></div>
+                </div>
+                <div class="ab-pop pop-l2">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>POP-UP</em></div>
+                  <div class="pop-body"><div class="pop-line w80"></div><div class="pop-pill"></div></div>
+                </div>
+                <div class="ab-pop pop-l3">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>TAKİPÇİ</em></div>
+                  <div class="pop-body"><div class="pop-line w60"></div></div>
+                </div>
+                <div class="ab-pop pop-r1">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>BANNER</em></div>
+                  <div class="pop-body"><div class="pop-line w75"></div><div class="pop-line w50"></div></div>
+                </div>
+                <div class="ab-pop pop-r2">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>REKLAM</em></div>
+                  <div class="pop-body"><div class="pop-pill"></div><div class="pop-line w60"></div></div>
+                </div>
+                <div class="ab-pop pop-r3">
+                  <div class="pop-bar"><span></span><span></span><span></span><em>İZLEYİCİ</em></div>
+                  <div class="pop-body"><div class="pop-line w65"></div></div>
                 </div>
               </div>
-              <label class="toggle-md" aria-label="Bu bilgisayarda reklam engellemeyi aç veya kapat">
-                <input id="ab-local-pc-toggle" type="checkbox" class="toggle-input" checked>
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </label>
+
+              <!-- Orta etkileşimli Kalkan -->
+              <div class="ab-shield-core">
+                <button id="pc-shield" class="ab-shield-btn" type="button" aria-label="Reklam Engelleyiciyi aç veya kapat">
+                  <span class="ab-shield-ring" aria-hidden="true"></span>
+                  <svg class="ab-shield-svg" viewBox="0 0 88 98" fill="none" aria-hidden="true">
+                    <path class="shield-body" d="M44 5L11 18v26c0 23 14.2 41.8 33 49 18.8-7.2 33-26 33-49V18L44 5z" stroke-width="3" stroke-linejoin="round"/>
+                    <path class="shield-check" d="M31 50l9.5 9.5L59 40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path class="shield-off" d="M34 39l20 20M54 39L34 59" stroke-width="4.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+
+                <div class="ab-stage-title"><h3>Bu bilgisayar</h3>
+                  <span id="ab-local-state-badge" class="badge badge-muted">Denetleniyor</span></div>
+                <p class="muted ab-stage-desc">Windows proxy ayarlarını kullanan uygulamaları filtreler. Bağlı cihazları etkilemez.</p>
+                <div class="ab-stage-controls">
+                  <label class="ab-switch-pill"><span id="pc-enabled">Korumayı aç</span>
+                  <input id="ab-local-pc-toggle" type="checkbox" class="toggle-input">
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+                </div>
+              </div>
             </div>
-
-
             <article class="traffic-panel"><div class="dash-head"><b>Kategoriler</b><span id="pc-stats"></span></div><div id="pc-cats"></div></article>
             <article class="traffic-panel"><div class="dash-head"><b>Site tercihleri</b><span id="pc-count"></span></div>
             <p>Alan adını ekleyin. Aynı adres için son seçiminiz geçerlidir.</p>
@@ -321,11 +353,11 @@
           <div id="page-traffic" class="page dashboard" role="tabpanel"><h2 class="page-title">Canlı Trafik</h2>
             <article class="traffic-panel"><b>Wi-Fi ve Ethernet</b><div id="traffic-list"></div><p>Değerler ağ adaptörlerinin toplam trafiğini içerir. Yerel ağ verileri de ölçüme dahildir.</p>
             <div id="traffic-graph"></div></article></div>
-          <div id="page-about" class="page dashboard" role="tabpanel"><h2 class="page-title">Quantum Proxy 4.1.0</h2>
+          <div id="page-about" class="page dashboard" role="tabpanel"><h2 class="page-title">Quantum Proxy 4.2.0</h2>
           <article class="traffic-panel"><b>Ağ ve erişim yönetimi</b><p>Bağlantıları, yerel filtreleri ve hesapları bu bilgisayardan yönetin. Windows paylaşımı ile manuel proxy ayrı çalışır.</p>
           <p>Uygulama yönlendirmesi için sing-box kullanılır. Lisans ve sürüm bilgileri uygulamanın route-engine klasöründedir.</p></article></div>
           <div id="page-accounts" class="page dashboard" role="tabpanel"><h2 class="page-title">Kullanıcı Yönetimi</h2><article class="traffic-panel">
-              <div class="dash-head"><b>Hesaplar</b><button class="btn btn-glass" data-jump="guests">Erişim Portalı</button></div>
+              <div class="dash-head"><b>Hesaplar</b><button class="btn btn-glass" data-jump="guests">Proxy</button></div>
               <p>Her hesap iki cihazla başlar. Onaydan önce sınırı değiştirebilirsiniz. E-posta adresleri kullanıcı beyanıdır.</p>
               <output id="new-password"></output><div id="accounts-body"></div>
             </article>
@@ -444,7 +476,7 @@
           <div id="page-vpn" class="page vpn-full-page" role="tabpanel">
             <!-- Sürüklenebilir ve yakınlaştırılabilir yüksek detaylı Web Mercator Avrupa + Türkiye haritası -->
             <div id="vpn-map-bg" class="vpn-map-bg">
-              <svg id="vpn-europe-map" viewBox="-10 -35 1480 1070" preserveAspectRatio="xMidYMid slice" aria-label="Avrupa ve Türkiye sunucu haritası">
+              <svg id="vpn-europe-map" viewBox="160 60 1140 868" preserveAspectRatio="xMidYMid meet" aria-label="Avrupa ve Türkiye sunucu haritası">
                 <defs>
                   <radialGradient id="vpn-active-glow" cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stop-color="#3FE3C2" stop-opacity="0.80"/>
@@ -465,100 +497,40 @@
                     <stop offset="100%" stop-color="#3FE3C2" stop-opacity="0.96"/>
                   </linearGradient>
                 </defs>
-                <g class="map-countries">
-                  <path d="M37.6,478.6 L41.7,448.0 L54.3,427.3 L39.7,406.2 L48.0,388.4 L75.1,377.7 L79.3,355.9 L100.2,352.2 L123.1,359.5 L135.7,384.9 L123.1,402.7 L125.2,423.8 L121.0,461.7 L96.0,468.5 L73.0,482.0 L50.1,485.4 Z"/>
-                  <path d="M133.6,531.6 L154.4,525.1 L177.4,515.2 L208.7,515.2 L244.2,508.6 L279.7,498.7 L277.6,485.4 L263.0,482.0 L285.9,454.9 L281.7,437.7 L258.8,437.7 L252.5,413.3 L233.7,381.3 L221.2,363.2 L208.7,333.8 L185.7,326.3 L198.3,303.8 L212.9,265.4 L183.7,261.5 L185.7,225.9 L146.1,225.9 L129.4,273.1 L133.6,311.3 L146.1,344.9 L148.2,370.5 L177.4,381.3 L185.7,420.3 L152.3,423.8 L164.9,454.9 L141.9,471.9 L179.5,488.7 L160.7,498.7 L144.0,515.2 Z"/>
-                  <path d="M64.7,911.1 L66.8,884.8 L54.3,866.2 L60.5,836.6 L68.9,800.9 L64.7,778.6 L79.3,773.0 L108.5,781.4 L106.4,822.9 L96.0,858.2 L96.0,905.9 Z"/>
-                  <path d="M64.7,778.6 L56.3,747.5 L87.7,727.4 L137.7,730.3 L177.4,736.0 L212.9,736.0 L263.0,756.0 L317.2,764.5 L296.3,792.6 L267.1,811.9 L244.2,844.7 L252.5,866.2 L233.7,895.4 L204.5,916.4 L158.6,919.0 L133.6,937.1 L116.9,921.6 L96.0,905.9 L96.0,858.2 L106.4,822.9 L108.5,781.4 L79.3,773.0 Z"/>
-                  <path d="M212.9,736.0 L221.2,701.2 L225.4,665.7 L204.5,623.2 L152.3,595.4 L156.5,579.7 L208.7,576.5 L212.9,544.6 L252.5,551.0 L283.8,508.6 L302.6,498.7 L317.2,511.9 L338.1,534.8 L371.5,551.0 L384.0,551.0 L421.6,567.0 L409.0,610.9 L396.5,614.0 L375.7,647.6 L392.3,662.7 L390.3,692.4 L407.0,724.5 L377.7,744.6 L346.4,736.0 L315.1,744.6 L317.2,764.5 L263.0,756.0 Z"/>
-                  <path d="M429.9,775.8 L446.6,750.3 L448.7,792.6 L434.1,789.8 Z"/>
-                  <path d="M302.6,498.7 L321.4,488.7 L340.2,488.7 L356.9,488.7 L371.5,498.7 L377.7,511.9 L377.7,528.3 L371.5,551.0 L338.1,534.8 L317.2,511.9 Z"/>
-                  <path d="M371.5,551.0 L377.7,528.3 L386.1,541.3 L384.0,551.0 Z"/>
-                  <path id="map-poly-Hollanda" d="M321.4,488.7 L331.8,471.9 L346.4,451.5 L350.6,434.2 L363.1,423.8 L379.8,420.3 L400.7,427.3 L398.6,451.5 L392.3,468.5 L375.7,475.3 L377.7,511.9 L371.5,498.7 L356.9,488.7 L340.2,488.7 Z"/>
-                  <path d="M377.7,511.9 L375.7,475.3 L392.3,468.5 L398.6,451.5 L400.7,427.3 L413.2,409.7 L429.9,402.7 L429.9,366.8 L455.0,370.5 L461.2,384.9 L482.1,395.6 L511.3,384.9 L538.4,395.6 L546.8,402.7 L551.0,434.2 L557.2,475.3 L559.3,505.3 L532.2,515.2 L505.0,528.3 L523.8,560.6 L538.4,573.3 L519.7,598.5 L521.7,614.0 L490.4,617.1 L452.9,614.0 L427.8,607.8 L409.0,610.9 L421.6,567.0 L384.0,551.0 L386.1,541.3 L377.7,528.3 Z"/>
-                  <path d="M429.9,366.8 L419.5,333.8 L421.6,296.2 L442.4,280.8 L471.7,261.5 L469.6,296.2 L477.9,318.9 L459.1,344.9 L455.0,370.5 Z"/>
-                  <path d="M482.1,355.9 L492.5,326.3 L513.4,337.5 L507.1,363.2 Z"/>
-                  <path id="map-poly-Norveç" d="M359.0,209.7 L352.7,156.0 L350.6,100.2 L367.3,60.1 L400.7,28.1 L442.4,0.0 L475.8,-48.1 L513.4,-82.9 L546.8,-33.5 L521.7,18.8 L503.0,69.1 L507.1,126.2 L492.5,176.9 L488.3,209.7 L469.6,205.7 L442.4,229.9 L413.2,249.7 L379.8,237.8 Z"/>
-                  <path d="M488.3,209.7 L492.5,176.9 L507.1,126.2 L503.0,69.1 L521.7,18.8 L546.8,-33.5 L626.1,-82.9 L701.2,-67.9 L695.0,-19.0 L655.3,23.4 L621.9,73.6 L609.4,134.8 L642.8,164.4 L638.6,201.6 L601.0,241.8 L596.9,288.5 L580.2,322.6 L546.8,348.6 L521.7,348.6 L511.3,307.6 L496.7,261.5 Z"/>
-                  <path d="M701.2,-67.9 L780.5,-82.9 L866.1,-58.0 L887.0,18.8 L899.5,73.6 L868.2,117.6 L830.6,147.6 L770.1,164.4 L720.0,164.4 L692.9,139.1 L697.0,78.0 L705.4,18.8 L751.3,-19.0 L774.3,-58.0 Z"/>
-                  <path id="map-poly-İsviçre" d="M375.7,647.6 L390.3,629.4 L396.5,614.0 L409.0,610.9 L427.8,607.8 L452.9,614.0 L469.6,632.4 L459.1,653.7 L438.3,665.7 L413.2,662.7 L392.3,662.7 Z"/>
-                  <path d="M452.9,614.0 L490.4,617.1 L521.7,614.0 L519.7,598.5 L538.4,573.3 L567.7,567.0 L603.1,576.5 L607.3,601.6 L594.8,629.4 L586.4,635.5 L559.3,644.6 L536.3,644.6 L505.0,635.5 L469.6,632.4 Z"/>
-                  <path d="M392.3,662.7 L413.2,662.7 L438.3,665.7 L459.1,653.7 L469.6,632.4 L505.0,635.5 L536.3,644.6 L538.4,671.7 L517.6,671.7 L507.1,689.5 L515.5,718.7 L540.5,747.5 L567.7,775.8 L588.5,778.6 L601.0,800.9 L634.4,825.7 L630.3,836.6 L609.4,820.2 L594.8,839.3 L607.3,858.2 L586.4,887.5 L576.0,882.2 L580.2,852.8 L563.5,825.7 L542.6,806.4 L507.1,781.4 L475.8,753.2 L463.3,724.5 L440.3,707.1 L417.4,718.7 L407.0,724.5 L390.3,692.4 Z"/>
-                  <path d="M509.2,887.5 L538.4,882.2 L576.0,879.5 L565.6,919.0 L534.3,905.9 Z"/>
-                  <path d="M421.6,806.4 L450.8,800.9 L452.9,852.8 L425.7,858.2 Z"/>
-                  <path id="map-poly-Polonya" d="M546.8,402.7 L580.2,392.0 L615.7,370.5 L642.8,381.3 L663.7,384.9 L726.3,388.4 L740.9,406.2 L749.2,454.9 L751.3,495.4 L728.3,538.1 L720.0,563.8 L672.0,554.2 L642.8,547.8 L617.7,528.3 L590.6,518.5 L559.3,505.3 L557.2,475.3 L551.0,434.2 Z"/>
-                  <path d="M505.0,528.3 L532.2,515.2 L559.3,505.3 L590.6,518.5 L617.7,528.3 L642.8,547.8 L634.4,560.6 L605.2,576.5 L567.7,567.0 L538.4,573.3 L523.8,560.6 Z"/>
-                  <path d="M605.2,576.5 L634.4,560.6 L642.8,547.8 L672.0,554.2 L720.0,563.8 L713.7,586.0 L680.3,582.8 L647.0,598.5 L619.8,604.7 L607.3,601.6 Z"/>
-                  <path d="M586.4,635.5 L594.8,629.4 L607.3,601.6 L619.8,604.7 L647.0,598.5 L680.3,582.8 L713.7,586.0 L726.3,598.5 L701.2,632.4 L674.1,656.7 L644.9,662.7 L613.6,656.7 L594.8,647.6 Z"/>
-                  <path id="map-poly-Romanya" d="M674.1,656.7 L701.2,632.4 L726.3,598.5 L763.8,601.6 L805.6,592.2 L830.6,623.2 L839.0,653.7 L847.3,677.6 L870.3,686.5 L847.3,724.5 L818.1,715.8 L780.5,727.4 L728.3,724.5 L717.9,701.2 L695.0,692.4 Z"/>
-                  <path d="M728.3,724.5 L780.5,727.4 L818.1,715.8 L847.3,724.5 L832.7,750.3 L834.8,775.8 L799.3,784.2 L761.7,792.6 L730.4,795.4 L717.9,773.0 L720.0,741.8 Z"/>
-                  <path d="M536.3,644.6 L559.3,644.6 L586.4,635.5 L594.8,647.6 L571.8,668.7 L538.4,671.7 Z"/>
-                  <path d="M538.4,671.7 L571.8,668.7 L594.8,647.6 L613.6,656.7 L644.9,662.7 L674.1,656.7 L695.0,692.4 L717.9,701.2 L728.3,724.5 L720.0,741.8 L717.9,773.0 L730.4,795.4 L697.0,803.7 L676.2,778.6 L655.3,778.6 L638.6,761.7 L601.0,736.0 L567.7,710.0 L548.9,686.5 Z"/>
-                  <path d="M655.3,778.6 L676.2,778.6 L697.0,803.7 L730.4,795.4 L720.0,806.4 L684.5,809.2 L667.8,836.6 L653.2,817.4 Z"/>
-                  <path d="M667.8,836.6 L684.5,809.2 L720.0,806.4 L730.4,795.4 L761.7,792.6 L799.3,784.2 L795.1,806.4 L755.5,814.7 L730.4,822.9 L726.3,850.1 L751.3,884.8 L732.5,900.7 L717.9,921.6 L699.1,905.9 L692.9,876.9 L674.1,858.2 Z"/>
-                  <path d="M740.9,950.0 L797.2,957.6 L788.9,965.3 L743.0,957.6 Z"/>
-                  <path d="M740.9,249.7 L743.0,201.6 L768.0,189.3 L836.9,193.4 L826.4,257.5 L782.6,253.6 Z"/>
-                  <path d="M690.8,315.1 L699.1,265.4 L722.1,257.5 L755.5,284.7 L759.7,253.6 L782.6,253.6 L826.4,257.5 L839.0,318.9 L801.4,333.8 L751.3,315.1 Z"/>
-                  <path d="M690.8,352.2 L690.8,315.1 L751.3,315.1 L801.4,333.8 L809.7,355.9 L782.6,392.0 L740.9,406.2 L726.3,388.4 L692.9,363.2 Z"/>
-                  <path d="M740.9,406.2 L782.6,392.0 L809.7,355.9 L839.0,318.9 L905.7,348.6 L926.6,416.8 L901.6,468.5 L834.8,482.0 L751.3,485.4 L749.2,454.9 Z"/>
-                  <path d="M805.6,592.2 L845.2,598.5 L872.3,641.6 L847.3,677.6 L839.0,653.7 L830.6,623.2 Z"/>
-                  <path d="M720.0,563.8 L728.3,538.1 L751.3,495.4 L751.3,485.4 L834.8,482.0 L901.6,468.5 L970.4,482.0 L1043.5,534.8 L1081.0,579.7 L1047.7,626.3 L989.2,653.7 L955.8,707.1 L928.7,677.6 L947.5,656.7 L893.2,644.6 L872.3,641.6 L845.2,598.5 L805.6,592.2 L763.8,601.6 L726.3,598.5 L713.7,586.0 Z"/>
-                  <!-- Türkiye (Trakya + tam Anadolu + Kıbrıs) -->
-                  <path class="poly-turkey-home" d="M799.3,784.2 L834.8,775.8 L855.7,798.1 L853.6,803.7 L824.3,806.4 L809.7,817.4 L795.1,828.4 L795.1,806.4 Z"/>
-                  <path id="map-poly-Türkiye" class="poly-turkey-home" d="M795.1,844.7 L803.5,828.4 L822.3,820.2 L851.5,820.2 L857.7,798.1 L887.0,800.9 L920.3,789.8 L953.7,775.8 L983.0,775.8 L1010.1,792.6 L1047.7,803.7 L1093.6,803.7 L1118.6,789.8 L1143.7,789.8 L1160.3,800.9 L1164.5,828.4 L1185.4,839.3 L1175.0,874.2 L1185.4,905.9 L1156.2,903.3 L1135.3,908.5 L1097.7,911.1 L1060.2,919.0 L1016.3,916.4 L1005.9,939.7 L997.6,926.8 L1003.8,913.7 L976.7,916.4 L955.8,931.9 L935.0,934.5 L901.6,916.4 L884.9,931.9 L857.7,921.6 L822.3,911.1 L809.7,874.2 L797.2,858.2 Z"/>
-                  <path d="M924.5,960.2 L949.6,955.1 L972.5,944.8 L957.9,962.7 L939.1,972.9 Z"/>
-                  <path d="M1085.2,736.0 L1118.6,789.8 L1143.7,789.8 L1160.3,800.9 L1214.6,798.1 L1223.0,770.2 L1179.1,747.5 L1127.0,736.0 Z"/>
-                  <path d="M836.9,193.4 L887.0,160.2 L899.5,73.6 L1210.4,73.6 L1210.4,747.5 L1085.2,736.0 L1047.7,626.3 L1081.0,579.7 L1043.5,534.8 L970.4,482.0 L901.6,468.5 L926.6,416.8 L905.7,348.6 L839.0,318.9 L826.4,257.5 Z"/>
+                <g id="geo-land"></g>
+                <g class="water-labels" aria-hidden="true">
+                  <text x="265" y="574" transform="rotate(-70 265 574)">ATLAS OKYANUSU</text>
+                  <text x="513" y="323" transform="rotate(-23 513 323)">KUZEY DENİZİ</text>
+                  <text x="1035" y="613">KARADENİZ</text>
+                  <text x="764" y="897">AKDENİZ</text>
                 </g>
-                <g class="map-bg-dots">
-                  <circle class="bg-halo" cx="91.8" cy="423.8" r="11"/><circle class="bg-dot" cx="91.8" cy="423.8" r="3.2"/>
-                  <circle class="bg-halo" cx="219.1" cy="441.1" r="11"/><circle class="bg-dot" cx="219.1" cy="441.1" r="3.2"/>
-                  <circle class="bg-halo" cx="173.2" cy="820.2" r="11"/><circle class="bg-dot" cx="173.2" cy="820.2" r="3.2"/>
-                  <circle class="bg-halo" cx="298.4" cy="573.3" r="11"/><circle class="bg-dot" cx="298.4" cy="573.3" r="3.2"/>
-                  <circle class="bg-halo" cx="467.5" cy="495.4" r="11"/><circle class="bg-dot" cx="467.5" cy="495.4" r="3.2"/>
-                  <circle class="bg-halo" cx="455.0" cy="326.3" r="11"/><circle class="bg-dot" cx="455.0" cy="326.3" r="3.2"/>
-                  <circle class="bg-halo" cx="592.7" cy="197.5" r="11"/><circle class="bg-dot" cx="592.7" cy="197.5" r="3.2"/>
-                  <circle class="bg-halo" cx="772.2" cy="104.5" r="11"/><circle class="bg-dot" cx="772.2" cy="104.5" r="3.2"/>
-                  <circle class="bg-halo" cx="551.0" cy="534.8" r="11"/><circle class="bg-dot" cx="551.0" cy="534.8" r="3.2"/>
-                  <circle class="bg-halo" cx="580.2" cy="607.8" r="11"/><circle class="bg-dot" cx="580.2" cy="607.8" r="3.2"/>
-                  <circle class="bg-halo" cx="511.3" cy="758.9" r="11"/><circle class="bg-dot" cx="511.3" cy="758.9" r="3.2"/>
-                  <circle class="bg-halo" cx="649.0" cy="620.2" r="11"/><circle class="bg-dot" cx="649.0" cy="620.2" r="3.2"/>
-                  <circle class="bg-halo" cx="776.3" cy="756.0" r="11"/><circle class="bg-dot" cx="776.3" cy="756.0" r="3.2"/>
-                  <circle class="bg-halo" cx="745.0" cy="868.9" r="11"/><circle class="bg-dot" cx="745.0" cy="868.9" r="3.2"/>
-                  <circle class="bg-halo" cx="776.3" cy="292.4" r="11"/><circle class="bg-dot" cx="776.3" cy="292.4" r="3.2"/>
-                  <circle class="bg-halo" cx="824.3" cy="406.2" r="11"/><circle class="bg-dot" cx="824.3" cy="406.2" r="3.2"/>
-                  <circle class="bg-halo" cx="887.0" cy="551.0" r="11"/><circle class="bg-dot" cx="887.0" cy="551.0" r="3.2"/>
-                  <circle class="bg-halo" cx="344.3" cy="515.2" r="11"/><circle class="bg-dot" cx="344.3" cy="515.2" r="3.2"/>
-                  <circle class="bg-halo" cx="659.5" cy="576.5" r="11"/><circle class="bg-dot" cx="659.5" cy="576.5" r="3.2"/>
-                </g>
-                <!-- Türkiye -> Aktif VPN ülkesi bağlantı yayı -->
-                <path id="vpn-route-arc" class="map-route-arc hidden" d="" fill="none"/>
-                <g class="map-nodes">
-                  <g class="map-home-node" id="map-home-tr" data-x="936.0" data-y="847.4" transform="translate(936.0,847.4)">
-                    <circle class="home-glow" r="44"/><circle class="home-ring" r="11"/><circle class="home-core" r="4.8"/>
-                    <text y="-24">Türkiye</text>
-                  </g>
-                  <g class="map-node" data-country="Norveç" data-x="471.7" data-y="172.8" transform="translate(471.7,172.8)">
-                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
-                    <text y="34">Norveç</text>
-                  </g>
-                  <g class="map-node" data-country="Hollanda" data-x="361.0" data-y="456.6" transform="translate(361.0,456.6)">
-                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
-                    <text y="-26">Hollanda</text>
-                  </g>
-                  <g class="map-node" data-country="Polonya" data-x="653.2" data-y="465.1" transform="translate(653.2,465.1)">
-                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
-                    <text y="34">Polonya</text>
-                  </g>
-                  <g class="map-node" data-country="İsviçre" data-x="423.7" data-y="634.0" transform="translate(423.7,634.0)">
-                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
-                    <text y="-24">İsviçre</text>
-                  </g>
-                  <g class="map-node" data-country="Romanya" data-x="772.2" data-y="665.7" transform="translate(772.2,665.7)">
-                    <circle class="node-glow" r="56"/><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
-                    <text y="-24">Romanya</text>
-                  </g>
-                </g>
+<path id="vpn-route-arc" class="map-route-arc hidden" d="" fill="none"/>
+<g class="map-nodes">
+<g class="map-node" data-country="Norveç" data-x="652.7" data-y="253.1" transform="translate(652.7,253.1)" role="button" tabindex="0" aria-label="Norveç">
+  <title>Norveç</title><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+  <rect x="-73" y="-62" width="146" height="34" rx="12"/><g class="flag" transform="translate(-60,-53)" aria-hidden="true"><path fill="#ba1735" d="M0 0h22v16H0z"/><path stroke="white" stroke-width="4" d="M0 8h22M8 0v16"/><path stroke="#163264" stroke-width="2" d="M0 8h22M8 0v16"/></g><text x="14" y="-38">Norveç</text>
+</g>
+<g class="map-node" data-country="Hollanda" data-x="549.1" data-y="426.9" transform="translate(549.1,426.9)" role="button" tabindex="0" aria-label="Hollanda">
+  <title>Hollanda</title><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+  <rect x="-73" y="-62" width="146" height="34" rx="12"/><g class="flag" transform="translate(-60,-53)" aria-hidden="true"><path fill="white" d="M0 0h22v16H0z"/><path fill="#b9233b" d="M0 0h22v5.4H0z"/><path fill="#21498e" d="M0 10.6h22V16H0z"/></g><text x="14" y="-38">Hollanda</text>
+</g>
+<g class="map-node" data-country="Polonya" data-x="790.4" data-y="443.5" transform="translate(790.4,443.5)" role="button" tabindex="0" aria-label="Polonya">
+  <title>Polonya</title><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+  <rect x="-73" y="-62" width="146" height="34" rx="12"/><g class="flag" transform="translate(-60,-53)" aria-hidden="true"><path fill="white" d="M0 0h22v16H0z"/><path fill="#d91e49" d="M0 8h22v8H0z"/></g><text x="14" y="-38">Polonya</text>
+</g>
+<g class="map-node" data-country="İsviçre" data-x="589.3" data-y="556.8" transform="translate(589.3,556.8)" role="button" tabindex="0" aria-label="İsviçre">
+  <title>İsviçre</title><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+  <rect x="-73" y="-62" width="146" height="34" rx="12"/><g class="flag" transform="translate(-60,-53)" aria-hidden="true"><path fill="#e82838" d="M3 0h16v16H3z"/><path stroke="white" stroke-width="3" d="M6 8h10M11 3v10"/></g><text x="14" y="-38">İsviçre</text>
+</g>
+<g class="map-node" data-country="Romanya" data-x="889.7" data-y="627.5" transform="translate(889.7,627.5)" role="button" tabindex="0" aria-label="Romanya">
+  <title>Romanya</title><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+  <rect x="-73" y="-62" width="146" height="34" rx="12"/><g class="flag" transform="translate(-60,-53)" aria-hidden="true"><path fill="#ffcf34" d="M0 0h22v16H0z"/><path fill="#163d93" d="M0 0h7.3v16H0z"/><path fill="#cd253a" d="M14.7 0H22v16h-7.3z"/></g><text x="14" y="-38">Romanya</text>
+</g>
+<g id="map-home-tr" class="map-home-node" data-country="Türkiye" data-x="1028" data-y="716.9" transform="translate(1028,716.9)" role="button" tabindex="0" aria-label="Türkiye">
+  <title>Türkiye</title><circle class="node-halo" r="22"/><circle class="node-ring" r="11"/><circle class="node-core" r="5"/>
+  <rect x="-73" y="-62" width="146" height="34" rx="12"/><g class="flag" transform="translate(-60,-53)" aria-hidden="true"><path fill="#e30a17" d="M0 0h24v16H0z"/><circle cx="8" cy="8" r="4.1" fill="white"/><circle cx="9" cy="8" r="3.25" fill="#e30a17"/><path fill="white" d="m11.3 8 3.7-1.25-2.3 3.25V6L15 9.25z"/></g><text x="14" y="-38">Türkiye</text>
+</g>
+</g>
               </svg>
             </div>
 
@@ -608,6 +580,7 @@
             </div>
 
             <!-- Harita kaydırma / yakınlaştırma araçları -->
+            <span id="geo-credit">Natural Earth · 1:50m</span>
             <div class="vpn-map-tools" aria-label="Harita kontrolleri">
               <button id="btn-map-zoom-in" class="map-tool-btn" type="button" title="Yakınlaştır">+</button>
               <button id="btn-map-zoom-out" class="map-tool-btn" type="button" title="Uzaklaştır">−</button>
@@ -1115,7 +1088,7 @@
                 <!-- Bağlantı -->
                 <section id="sec-tls" class="subcard set-card dashboard"><h2 class="page-title">Sertifika Yönetimi</h2>
             <article class="traffic-panel">
-              <div class="dash-head"><b>Erişim Portalı · HTTPS</b><span id="cert-mode"></span></div>
+              <div class="dash-head"><b>Proxy · HTTPS</b><span id="cert-mode"></span></div>
               <div class="guest-line"><strong id="cert-domain"></strong>
                 <span id="cert-validity"></span></div>
               <div id="cert-expiry"></div>
@@ -1124,7 +1097,7 @@
                 <div><strong id="cert-heading" hidden></strong><p id="cert-status"></p></div>
               </div>
               <div class="guest-line">
-                <button class="btn btn-glass" data-jump="guests">Erişim Portalı</button>
+                <button class="btn btn-glass" data-jump="guests">Proxy</button>
                 <button class="btn btn-glass" id="cert-clean" hidden>Bekleyen TXT kaydını temizle</button>
                 <button class="btn btn-glass" id="cert-forget" hidden>Otomatik yenilemeyi kapat ve token’ı sil</button>
               </div>
@@ -1473,8 +1446,14 @@
         </div>
         <button id="btn-close-vpn-settings" class="btn btn-glass btn-sm" type="button"><svg class="ico"><use href="#i-x"></use></svg><span>Kapat</span></button>
       </div>
+      <nav class="vpn-tabs" aria-label="VPN ayar bölümleri">
+        <button data-vpn-tab="connection" aria-pressed="true">Bağlantı</button>
+        <button data-vpn-tab="servers">Sunucular</button>
+        <button data-vpn-tab="security">Güvenlik</button>
+        <button data-vpn-tab="account">Hesap ve program</button>
+      </nav>
       <div class="modal-body scroll-page">
-        <article class="subcard set-card">
+        <article data-vpn-panel="security" class="subcard set-card" hidden>
           <div class="set-head">
             <h4>Güvenlik ve Kalıcı Yetki</h4>
             <p class="muted">Bağlantı koruması ve tek seferlik yönetici yetkisi ayarları.</p>
@@ -1502,7 +1481,7 @@
           </div>
         </article>
 
-        <article class="subcard set-card">
+        <article data-vpn-panel="connection" class="subcard set-card">
           <div class="set-head">
             <h4>Bağlantı Seçenekleri</h4>
             <p class="muted">Varsayılan olarak hızlı tek-adım bağlanma kullanılır; dilerseniz kapsamlı hız testini açabilirsiniz.</p>
@@ -1540,7 +1519,7 @@
           </div>
         </article>
 
-        <article class="subcard set-card">
+        <article data-vpn-panel="servers" class="subcard set-card" hidden>
           <div class="vpn-hero-top">
             <div class="set-head">
               <div class="set-title-row">
@@ -1564,7 +1543,7 @@
               <strong>Yeniden Tara</strong>'ya basın.
             </p>
           </div>
-          <div id="vpn-score-hdr" class="table-header-row vpn-score-grid hidden">
+          <input id="vpn-search" class="input" type="search" placeholder="Ülke veya sunucu ara" aria-label="Sunucularda ara"><p id="vpn-no-match" hidden>Eşleşen sunucu yok.</p><div id="vpn-score-hdr" class="table-header-row vpn-score-grid hidden">
             <span>#</span>
             <span>Ülke / Sunucu</span>
             <span class="align-r">Tepki süresi</span>
@@ -1575,7 +1554,7 @@
           <div id="vpn-score-list" class="vpn-score-list"></div>
         </article>
 
-        <article class="subcard set-card">
+        <article data-vpn-panel="account" class="subcard set-card" hidden>
           <div class="set-head">
             <div class="set-title-row">
               <h4>Hesap ve Program Ayarları</h4>

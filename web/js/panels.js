@@ -32,28 +32,41 @@ export function renderPanels(s,page) {
   el("proxy-detail").textContent=s.running?"Çalışıyor":s.settings.proxy_requires_portal?"Portala bağlı · Kapalı":"Bağımsız · Kapalı";
   if (page==="network" || page==="traffic") {
     const root=el(page==="traffic"?"traffic-list":"line-details");
-    root.replaceChildren();
-    for (const [name,l] of Object.entries(s.traffic.lines))
-    {
-      const line=row(root,name,"↓ "+l.rx.toFixed(3)+" Mbps     ↑ "+l.tx.toFixed(3)+" Mbps");
-      const canvas=document.createElement("canvas");
-      canvas.width=160;canvas.height=32;canvas.setAttribute("aria-label",name+" · Son 60 ölçüm");
-      const ctx=canvas.getContext("2d");
+    const names=Object.keys(s.traffic.lines);
+    const sig=JSON.stringify(names);
+    if (root.dataset.lines!==sig) {
+      root.dataset.lines=sig;
+      root.replaceChildren();
+      for (const name of names) {
+        const canvas=document.createElement("canvas");
+        canvas.width=160;canvas.height=32;canvas.setAttribute("aria-label",name+" · Son 60 ölçüm");
+        row(root,name,"").append(canvas);
+      }
+      if(!names.length) root.textContent="Adaptör bekleniyor";
+    }
+    const style=getComputedStyle(root);
+    names.forEach((name,index)=>{
+      const l=s.traffic.lines[name], line=root.children[index];
+      line.children[1].textContent="↓ "+l.rx.toFixed(3)+" Mbps     ↑ "+l.tx.toFixed(3)+" Mbps";
+      const ctx=line.lastChild.getContext("2d");
       const peak=Math.max(.001,...l.history);
-      ctx.strokeStyle=getComputedStyle(root).getPropertyValue(l.kind==="wifi"?"--accent":"--cyan").trim();
+      ctx.clearRect(0,0,160,32);
+      ctx.beginPath();
+      ctx.strokeStyle=style.getPropertyValue(l.kind==="wifi"?"--accent":"--cyan").trim();
       ctx.lineWidth=2;
       l.history.forEach((v,i)=>ctx.lineTo((60-l.history.length+i)*159/59,30-v*28/peak));
-      ctx.stroke();line.append(canvas);
-    }
-    if (!root.children.length) root.textContent="Adaptör bekleniyor";
+      ctx.stroke();
+    });
     if (page==="traffic") {
       const graph=el("traffic-graph");
-      const peak=Math.max(.001,...s.traffic.history);
-      graph.replaceChildren(...s.traffic.history.map(n=>{
-        const bar=document.createElement("div");
-        bar.style.height=Math.max(1,n*100/peak)+"%";
-        bar.title=n.toFixed(3)+" Mbps"; return bar;
-      }));
+      const values=s.traffic.history.slice(-60);
+      const peak=Math.max(.001,...values);
+      while(graph.children.length<60) graph.append(document.createElement("div"));
+      Array.from(graph.children).forEach((bar,i)=>{
+        const n=values[values.length-60+i];
+        bar.style.height=n==null?"0%":Math.max(1,n*100/peak)+"%";
+        bar.title=n==null?"":n.toFixed(3)+" Mbps";
+      });
     }
   }
   if(page!=="pcfilter") return;

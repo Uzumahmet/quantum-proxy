@@ -15,7 +15,7 @@ import { initVpn, onVpnTabActivated, openVpnSetupModal, renderVpn } from "./rend
 import { showToast } from "./toast.js";
 
 import { initLanguage, translate } from "./language.js";
-import { initGuests, renderGuests } from "./guests.js";
+import { initGuests, renderGuests, renderQuick } from "./guests.js";
 import { renderNetwork, initNetwork } from "./network.js";
 import { renderOverview } from "./dashboard.js";
 const SPLASH_MIN_MS = 500;
@@ -111,6 +111,7 @@ function maybeFinishSplash(snap) {
 
 function renderAll(snap) {
   currentSnap = snap;
+  renderQuick(snap.guest,snap.hotspot);
   if (["guests","accounts","settings"].includes(activePage)) renderGuests(snap.guest);
   else {
     const badge = document.getElementById("guest-badge");
@@ -382,7 +383,7 @@ async function bootApp() {
   // İlk hızlı anlık görüntü (splash sırasında veri hazır olur)
   async function refresh() {
     await pollSnapshot();
-    setTimeout(refresh, document.hidden ? 5000 : activePage === "speedtest" && currentSnap?.speedtest?.running ? 2500 : 1000);
+    setTimeout(refresh, document.hidden ? 5000 : activePage === "speedtest" && currentSnap?.speedtest?.running ? 2500 : 1450);
   }
   refresh();
 

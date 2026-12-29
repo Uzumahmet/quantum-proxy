@@ -15,6 +15,17 @@ function updateQr(url) {
   }).catch(() => { if (url === qrUrl) qrUrl = ""; });
 }
 
+let waitingUntil=0;
+export function renderQuick(g,hotspot) {
+  const quick = document.getElementById("quick-proxy");
+  if (g.active || Date.now() >= waitingUntil) waitingUntil=0;
+  if (waitingUntil && hotspot?.status==="açık" && hotspot.ip && !busy) {
+    waitingUntil=0;
+    queueMicrotask(()=>quick.click());
+  }
+  quick.disabled=busy || g.active;
+  quick.textContent=busy ? label("İşleniyor…","Working…") : g.active ? label("Proxy açık","Proxy active") : waitingUntil ? label("Etkin nokta bekleniyor · İptal","Waiting for hotspot · Cancel") : label("Proxy başlat","Start proxy");
+}
 export function renderGuests(g) {
   if (!g) return;
   state = g;
@@ -30,6 +41,7 @@ export function renderGuests(g) {
   el("create").textContent = g.seconds ? label("Şifreyi yenile","Replace code") : label("Şifre oluştur","Generate code");
   el("create").disabled = busy || !g.active;
   const p=g.progress||{};
+  el("guide").hidden=g.active;
   el("detection").hidden=!g.active;
   el("detection").textContent=g.active ?
     "Tanımlanan cihaz · "+(g.detected||0)+"   /   DNS kontrolü · "+(p.dns||0)+"   /   Oturum yönlendirmesi · "+(p.redirect||0)+"   /   Portal isteği · "+(p.page||0) : "";
@@ -67,7 +79,33 @@ export function renderGuests(g) {
   }
 }
 
-export function initGuests({api,onOpenInfo}) {
+export function initGuests({api,onOpenInfo,getSnap,applySnap}) {
+  const quick = document.getElementById("quick-proxy");
+  quick.onclick = async () => {
+    const snap = getSnap();
+    if (!snap || snap.guest.active || busy) return;
+    if (waitingUntil) {
+      waitingUntil=0;
+      renderQuick(snap.guest);
+      return;
+    }
+    state=snap.guest;
+    quick.disabled=true;
+    quick.textContent="Başlatılıyor…";
+    try {
+      if (!snap.hotspot.ip || snap.hotspot.status !== "açık") {
+        waitingUntil=Date.now()+90000;
+        const result = await api.open_hotspot_settings();
+        if (!result?.ok) waitingUntil=0;
+        showToast(result?.ok ? "90 saniye içinde etkin noktayı açınca Proxy başlayacak." : "Windows etkin nokta ayarları açılamadı.", "info");
+        return;
+      }
+      await act("start");
+      if (state.active) showToast("Proxy açıldı. Telefonunuzdan Wi-Fi ağına katılabilirsiniz.","success");
+      applySnap(await api.snapshot());
+    } catch { showToast("Proxy başlatılamadı.","error"); }
+    finally { quick.disabled=false;renderQuick(getSnap().guest); }
+  };
   bridge = api;
   act = async (action,value="") => {
     if (busy) return;

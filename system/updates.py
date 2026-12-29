@@ -13,7 +13,7 @@ if ($next.Status -ne 'Valid') {exit 3}
 if ($current.SignerCertificate.Thumbprint -ne $next.SignerCertificate.Thumbprint) {exit 4}
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($env:QP_NEXT)
 if ($info.ProductName -ne 'Quantum Proxy') {exit 5}
-if ([version]$info.FileVersion -le [version]'4.1.0.0') {exit 6}
+if ([version]$info.FileVersion -le [version]'4.2.0.0') {exit 6}
 exit 0
 """
 

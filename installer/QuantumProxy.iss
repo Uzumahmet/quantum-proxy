@@ -1,4 +1,4 @@
-#define Version "4.1.0"
+#define Version "4.2.0"
 [Setup]
 AppId=QuantumProxy.App
 AppName=Quantum Proxy
@@ -8,7 +8,7 @@ VersionInfoVersion={#Version}.0
 DefaultDirName={localappdata}\Programs\QuantumProxy
 PrivilegesRequired=lowest
 OutputDir=..\release
-OutputBaseFilename=QuantumProxy_4.1.0_Setup
+OutputBaseFilename=QuantumProxy_4.2.0_Setup
 SetupIconFile=..\proxy_ikon.ico
 UninstallDisplayIcon={app}\QuantumProxy.exe
 Compression=lzma2

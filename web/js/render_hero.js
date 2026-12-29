@@ -235,8 +235,9 @@ export function initHero({ api, getSnap, applySnap, onOpenInfo, onJumpLeaks, onJ
 
 export function renderHero(snap, activePage) {
   const isRunning = Boolean(snap.running);
-  document.body.dataset.state = (isRunning || snap.guest?.active || snap.network?.native?.active) ? "running" : "stopped";
-  if (snap.settings?.ui_theme) {
+  const status = (isRunning || snap.guest?.active || snap.network?.native?.active) ? "running" : "stopped";
+  if (document.body.dataset.state !== status) document.body.dataset.state=status;
+  if (snap.settings?.ui_theme && (document.body.dataset.system==="true" || curTheme!==snap.settings.ui_theme || !document.getElementById("theme-toggle-ico").hasAttribute("href"))) {
     applyThemeDom(snap.settings.ui_theme);
   }
   updateHeaderAccent(activePage || curPageKey, snap);
@@ -260,7 +261,7 @@ export function renderHero(snap, activePage) {
     btnToggle.classList.add("btn-stop");
     useToggle?.setAttribute("href", "#i-x");
   } else {
-    titleEl.textContent = snap.guest?.active ? "Portal açık" : snap.network?.native?.active ? "Yönlendirme açık" : "Bu bilgisayar";
+    titleEl.textContent = snap.guest?.active ? "Proxy açık" : snap.network?.native?.active ? "Yönlendirme açık" : "Bu bilgisayar";
     uptimeEl.textContent = snap.network?.native?.active ? "Uygulamalar için özel hat seçimi" : "Windows bağlantısı";
     lblToggle.textContent = "Başlat";
     btnToggle.classList.remove("btn-stop");
@@ -274,7 +275,10 @@ export function renderHero(snap, activePage) {
   }
 
   const spd = Number(snap.speed_total_mbps || 0).toFixed(2);
-  document.getElementById("hero-speed").innerHTML = `${spd} <small>Mbps</small>`;
+  if (activePage === "overview" && document.getElementById("hero-speed").dataset.value!==spd) {
+    document.getElementById("hero-speed").dataset.value=spd;
+    document.getElementById("hero-speed").innerHTML = `${spd} <small>Mbps</small>`;
+  }
   document.getElementById("hero-data").textContent = snap.total_bytes_fmt || "0 B";
 
   // Hotspot rozeti + Aç düğmesi

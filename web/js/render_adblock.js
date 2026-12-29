@@ -58,6 +58,7 @@ export function initAdblock({ api, applySnap }) {
   });
 
   const localChk = document.getElementById("ab-local-pc-toggle");
+  document.getElementById("pc-shield").onclick = () => localChk.click();
   localChk?.addEventListener("change", async () => {
     const res = await api.set_adblock_local_pc(localChk.checked);
     if (res.veri) applySnap(res.veri);
@@ -324,7 +325,10 @@ export function renderLocal(snap) {
   if (localChk && localChk.checked !== localEnabled) localChk.checked = localEnabled;
 
   const localCard = document.getElementById("ab-local-pc-card");
-  if (localCard) localCard.classList.toggle("is-off", !localEnabled);
+  localCard.dataset.enabled = localActive ? "on":"off";
+  document.getElementById("pc-enabled").textContent = localActive ? "Koruma açık" : localEnabled ? "Koruma istendi":"Koruma kapalı";
+  localCard.dataset.paused=String(localEnabled && !localActive);
+  document.getElementById("pc-shield").setAttribute("aria-pressed",localEnabled);
 
   const localPill = document.getElementById("ab-local-pill");
   const localBadge = document.getElementById("ab-local-state-badge");
