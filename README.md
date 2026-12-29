@@ -14,9 +14,11 @@
 
 ---
 
-## Quantum Proxy 4.2.0
+## Quantum Proxy 4.2.0 r4
 
-**[Windows x64 kurulum paketini indir](https://github.com/Uzumahmet/quantum-proxy/releases/download/v4.2.0/QuantumProxy_4.2.0_Setup.exe)** · [Sürüm notları](https://github.com/Uzumahmet/quantum-proxy/releases/tag/v4.2.0) · [Geçmiş sürümler](https://github.com/Uzumahmet/quantum-proxy/releases)
+**[Windows x64 kurulum paketini indir](https://github.com/Uzumahmet/quantum-proxy/releases/download/v4.2.0-r4/QuantumProxy_4.2.0_Setup_r4.exe)** · [Sürüm notları](https://github.com/Uzumahmet/quantum-proxy/releases/tag/v4.2.0-r4) · [Geçmiş sürümler](https://github.com/Uzumahmet/quantum-proxy/releases)
+
+**Cihazlarım** sayfasında hesabınıza bağlı cihazları görebilir ve şifrenizi doğrulayarak diğer cihazların erişimini kaldırabilirsiniz. Windows giriş sayfasını otomatik açmazsa bağlı cihazın tarayıcısında [yerel ağ geçidini](http://192.168.137.1/) açın. Şifrenizi yalnızca geçerli sertifikaya sahip HTTPS giriş sayfasında girin.
 
 ![Quantum Proxy 4.2.0 VPN haritası, örnek sunucularla koyu tema](docs/vpn-4.2.png)
 

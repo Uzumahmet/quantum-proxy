@@ -21,9 +21,17 @@ RestartApplications=no
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+turkish.DesktopShortcut=Masaüstü kısayolu oluştur
+english.DesktopShortcut=Create a desktop shortcut
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
 [Files]
 Source: "..\QUANTUM_4.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build_installer_stage\QuantumProxy\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{userprograms}\Quantum Proxy"; Filename: "{app}\QuantumProxy.exe"
+Name: "{userdesktop}\Quantum Proxy"; Filename: "{app}\QuantumProxy.exe"; WorkingDir: "{app}"; Tasks: desktopicon

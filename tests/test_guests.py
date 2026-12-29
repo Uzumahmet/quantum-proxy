@@ -123,6 +123,12 @@ class Guests(unittest.TestCase):
             live[new_ip] = mac
             g.sync()
             self.assertTrue(g.guard(new_ip))
+            engine.set_vpn_blocked(True)
+            g.sync()
+            self.assertFalse(g.guard(new_ip))
+            engine.set_vpn_blocked(False)
+            g.sync()
+            self.assertTrue(g.guard(new_ip))
             engine.block_ip(new_ip)
             g.sync()
             self.assertFalse(g.guard(new_ip))
@@ -171,6 +177,41 @@ class Guests(unittest.TestCase):
         self.assertEqual(p.progress,{"dns":1,"redirect":1,"page":0})
         other=dns.message.make_query("unrelated.example.org","A")
         self.assertEqual(dns.message.from_wire(p.answer(p.ip,other.to_wire())).rcode(),dns.rcode.REFUSED)
+
+    def test_system_dns_switch(self):
+        p = self.portal
+        p.start(0,0)
+        self.addCleanup(p.close)
+        q = dns.message.make_query("example.org","A").to_wire()
+        with patch("core.guest_portal.socket.getaddrinfo") as resolve:
+            self.assertEqual(dns.message.from_wire(p.answer(p.ip,q)).rcode(),dns.rcode.REFUSED)
+            resolve.assert_not_called()
+            self.book.decide(self.join(),"save")
+            for address in ("192.0.2.1","192.0.2.2"):
+                resolve.return_value = [(None,None,None,None,(address,0))]
+                self.assertEqual(dns.message.from_wire(p.answer(p.ip,q)).answer[0][0].address,address)
+            resolve.side_effect=socket.gaierror(socket.EAI_AGAIN,"timeout")
+            self.assertEqual(dns.message.from_wire(p.answer(p.ip,q)).rcode(),dns.rcode.SERVFAIL)
+            self.assertEqual(p.dns_status[self.mac],"DNS hatası")
+            p.blocked=lambda name,ip: True
+            self.assertEqual(dns.message.from_wire(p.answer(p.ip,q)).rcode(),dns.rcode.NXDOMAIN)
+            self.assertEqual(resolve.call_count,3)
+
+    def test_windows_captive_probe(self):
+        p=self.portal
+        p.start(0,0)
+        self.addCleanup(p.close)
+        p.host="portal.example.org"
+        for host in ("dns.msftncsi.com","www.msftconnecttest.com","www.msftncsi.com"):
+            wire=dns.message.make_query(host,"A").to_wire()
+            self.assertEqual(dns.message.from_wire(p.answer(p.ip,wire)).answer[0][0].address,p.ip)
+        for path in ("/connecttest.txt","/redirect"):
+            c=HTTPConnection(*p.servers[0].server_address,timeout=3)
+            c.request("GET",path,headers={"Host":"www.msftconnecttest.com"})
+            response=c.getresponse()
+            self.assertEqual(response.status,302)
+            self.assertEqual(response.getheader("Location"),p.entry)
+            c.close()
 
     def test_windows_client_identity(self):
         from system import guest_filter as gf

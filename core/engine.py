@@ -65,7 +65,7 @@ class ProxyEngine:
         local_ovpn = next((p.resolve() for p in candidates if p.is_file()), (base_dir / "openvpn_bin" / "openvpn.exe").resolve())
         default_ovpn = str(local_ovpn) if local_ovpn.is_file() else r"C:\Program Files\OpenVPN\bin\openvpn.exe"
         saved_ovpn = str(cfg.get("vpn_exe_path", "")).strip()
-        if not saved_ovpn or (
+        if not saved_ovpn or (not Path(saved_ovpn).is_file() and Path(default_ovpn).is_file()) or (
             local_ovpn.is_file()
             and (
                 not Path(saved_ovpn).is_file()

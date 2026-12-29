@@ -42,6 +42,7 @@ export function renderGuests(g) {
   el("create").disabled = busy || !g.active;
   const p=g.progress||{};
   el("guide").hidden=g.active;
+  el("gateway").textContent=g.url||"yerel ağ geçidi";
   el("detection").hidden=!g.active;
   el("detection").textContent=g.active ?
     "Tanımlanan cihaz · "+(g.detected||0)+"   /   DNS kontrolü · "+(p.dns||0)+"   /   Oturum yönlendirmesi · "+(p.redirect||0)+"   /   Portal isteği · "+(p.page||0) : "";
@@ -139,12 +140,25 @@ let accountKey,configured;
 function renderAccounts(g) {
   const id = key => document.getElementById(key);
   const config=g.config||{};
-  const users=g.accounts||[];
+  const users=[...(g.accounts||[])].sort((a,b)=>Number(b.status==="pending")-Number(a.status==="pending"));
+  const events=id("account-events");
+  const history=(g.events||[]).join("\n");
+  events.hidden=!history;
+  const messages=events.querySelector("div");
+  if(messages.textContent!==history){
+    messages.style.whiteSpace="pre-line";
+    messages.textContent=history;
+  }
+  const meterText=u=>"Manuel proxy · Bugün "+((u.daily||0)/1048576).toFixed(1)+" MB · Ay "+((u.monthly||0)/1048576).toFixed(1)+" MB";
   for(const user of users){
     const meter=document.getElementById("usage-account-"+user.id);
-    if(meter)meter.textContent="Proxy · Bugün "+((user.daily||0)/1048576).toFixed(1)+" MB · Ay "+((user.monthly||0)/1048576).toFixed(1)+" MB";
+    if(meter)meter.textContent=meterText(user);
+    for(const device of user.devices){
+      const status=id("device-access-"+device.id);
+      if(status)status.textContent=device.access||"";
+    }
   }
-  const key=JSON.stringify([users.map(({daily,monthly,...rest})=>rest),config]);
+  const key=JSON.stringify([users.map(({daily,monthly,...rest})=>rest),config],(k,v)=>k==="access"?undefined:v);
   if(key===accountKey)return;
   accountKey=key;
   if(configured!==JSON.stringify(config)) {
@@ -168,6 +182,7 @@ function renderAccounts(g) {
     card.append(info);
     const usage=document.createElement("p");
     usage.id="usage-account-"+u.id;
+    usage.textContent=meterText(u);
     card.append(usage);
     const line=document.createElement("div"); line.className="guest-line";card.append(line);
     const limit=document.createElement("input");
@@ -224,7 +239,10 @@ function renderAccounts(g) {
       const device=document.createElement("div");device.className="filter-line";
       const detail=document.createElement("span");
       detail.textContent="Cihaz "+d.id.slice(0,6)+" · "+(d.ip||"Çevrimdışı")+" · Son giriş "+new Date(d.since*1000).toLocaleString("tr-TR");
-      device.append(detail);card.append(device);
+      const status=document.createElement("span");
+      status.id="device-access-"+d.id;
+      status.textContent=d.access||"";
+      device.append(detail,status);card.append(device);
       button("Cihazı kaldır","revoke",d.id,true,device);
     }
   }

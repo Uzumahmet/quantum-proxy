@@ -1,6 +1,9 @@
 """HTTP captive portal and DNS restricted to clients of the local hotspot."""
 import ipaddress
 import json
+import socket
+import time
+import re
 import dns.flags
 from core import portal_tls
 import socketserver
@@ -15,6 +18,7 @@ import dns.resolver
 import dns.rrset
 
 PROBES = {"connectivitycheck.gstatic.com", "connectivitycheck.android.com",
+          "dns.msftncsi.com", "ipv6.msftconnecttest.com", "ipv6.msftncsi.com", "msftconnecttest.com",
           "clients3.google.com", "captive.apple.com", "www.apple.com",
           "www.msftconnecttest.com", "www.msftncsi.com", "connectivitycheck.platform.hicloud.com",
           "connect.rom.miui.com", "www.google.com", "www.gstatic.com",
@@ -52,20 +56,20 @@ class Limited(socketserver.ThreadingMixIn):
     daemon_threads = True
     allow_reuse_address = False
     def process_request(self, request, client_address):
-        if not self.portal.slots.acquire(False):
+        if not self.slots.acquire(False):
             self.shutdown_request(request)
             return
         try:
             super().process_request(request, client_address)
         except BaseException:
-            self.portal.slots.release()
+            self.slots.release()
             raise
 
     def process_request_thread(self, *args):
         try:
             super().process_request_thread(*args)
         finally:
-            self.portal.slots.release()
+            self.slots.release()
 
     def handle_error(self, *args):
         pass  # Never log client URLs, DNS names or request bodies.
@@ -139,10 +143,13 @@ class Page(BaseHTTPRequestHandler):
                 return self.reply(302, location=p.entry)
             if host.endswith("apple.com"):
                 return self.reply(200, "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>")
-            if host.startswith("www.msft"):
+            if host.endswith((".msftconnecttest.com",".msftncsi.com")) or host=="msftconnecttest.com":
+                if self.path.split("?")[0] == "/redirect":
+                    return self.reply(302,location=p.entry)
                 return self.reply(200, "Microsoft Connect Test" if "connecttest" in host else "Microsoft NCSI")
             return self.reply(204)
-        if p.host and not connected:
+        if p.host:
+            p.mark("redirect")
             return self.reply(302,location=p.entry)
         if not mac:
             return self.reply(200,SHELL+"<p>Wi-Fi bağlantınız doğrulanıyor…</p></main>",refresh=True)
@@ -220,6 +227,11 @@ class Portal:
     def __init__(self, ip, book, lookup, notify):
         self.ip, self.book, self.lookup, self.notify = ip, book, lookup, notify
         self.slots = threading.BoundedSemaphore(36)
+        self.dns_slots = threading.BoundedSemaphore(24)
+        self.events = []
+        self.wait_reason = lambda ip, mac: "Bağlantı kontrol ediliyor"
+        self.dns_status = {}
+        self.upstream = None
         self.servers = []
         self.host = ''
         self.progress = {"dns":0,"redirect":0,"page":0}
@@ -237,6 +249,30 @@ class Portal:
     def mark(self, event):
         with self.progress_lock:
             self.progress[event]+=1
+
+    def report(self, message):
+        with self.progress_lock:
+            self.events = [time.strftime("%H:%M:%S · ")+message, *self.events[:3]]
+
+    def resolve_address(self, item, response, mac):
+        # Follow the system resolver even if the VPN changed after portal startup.
+        name = item.name.to_text()
+        if not re.fullmatch(r"(?:[a-zA-Z0-9_-]{1,63}\.){2,}", name):
+            response.set_rcode(dns.rcode.REFUSED)
+            return
+        family = socket.AF_INET if item.rdtype == dns.rdatatype.A else socket.AF_INET6
+        try:
+            records = socket.getaddrinfo(name, None, family, socket.SOCK_STREAM)
+            addresses = list(dict.fromkeys(record[4][0] for record in records))
+            if addresses:
+                response.answer.append(dns.rrset.from_text(item.name, 15, "IN", item.rdtype, *addresses))
+                self.dns_status[mac] = "DNS yanıt verdi"
+        except socket.gaierror as exc:
+            if exc.errno in (socket.EAI_NONAME, getattr(socket, "EAI_NODATA", 11004), 11001, 11004):
+                # Missing AAAA must not invalidate a usable A record.
+                return
+            self.dns_status[mac] = "DNS hatası"
+            response.set_rcode(dns.rcode.SERVFAIL)
 
     def answer(self, ip, data, tcp=False):
         if not self.local(ip) or len(data)>4096:
@@ -259,7 +295,10 @@ class Portal:
             if getattr(self, "blocked", None) and self.blocked(item.name.to_text().rstrip("."), ip):
                 r.set_rcode(dns.rcode.NXDOMAIN)
                 return r.to_wire()
-            for upstream in self.upstream:
+            if self.upstream is None and item.rdtype in (dns.rdatatype.A, dns.rdatatype.AAAA):
+                self.resolve_address(item, r, mac)
+                return r.to_wire(max_size=65535 if tcp else max(512, min(q.payload, 4096)), prefer_truncation=True)
+            for upstream in (self.upstream if self.upstream is not None else self.nameservers()):
                 try:
                     response = (dns.query.tcp if tcp else dns.query.udp)(q, upstream, timeout=2)
                     return response.to_wire(max_size=65535 if tcp else max(512, min(q.payload, 4096)), prefer_truncation=True)
@@ -272,11 +311,19 @@ class Portal:
             r.answer.append(dns.rrset.from_text(item.name, 0, "IN", "A", self.ip))
         return r.to_wire()
 
-    def start(self, web=80, dns_port=53, upstream=None, tls_port=443):
-        servers = dns.resolver.Resolver().nameservers if upstream is None else upstream
-        self.upstream = [s for s in servers if isinstance(s, str) and not s.startswith("192.168.137.")
+    @staticmethod
+    def nameservers(servers=None):
+        if servers is None:
+            try:
+                servers = dns.resolver.Resolver().nameservers
+            except dns.exception.DNSException:
+                return []
+        return [s for s in servers if isinstance(s, str) and not s.startswith("192.168.137.")
                          and not ipaddress.ip_address(s).is_loopback][:3]
-        if not self.upstream:
+
+    def start(self, web=80, dns_port=53, upstream=None, tls_port=443):
+        self.upstream = None if upstream is None else self.nameservers(upstream)
+        if self.upstream == []:
             raise ValueError("Hotspot dışında kullanılabilir DNS sunucusu bulunamadı.")
         try:
             listeners = [(Web, web, Page), (TCP, dns_port, Query), (UDP, dns_port, Query)]
@@ -288,6 +335,7 @@ class Portal:
             for cls, port, handler in listeners:
                 server = cls((self.ip, port), handler)
                 server.portal = self
+                server.slots = self.dns_slots if handler is Query else self.slots
                 if cls is Web:
                     self.url = "http://"+self.ip+("" if web == 80 else ":"+str(server.server_port))+"/"
                 threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()

@@ -112,6 +112,10 @@ function maybeFinishSplash(snap) {
 function renderAll(snap) {
   currentSnap = snap;
   renderQuick(snap.guest,snap.hotspot);
+  const pendingAccounts = snap.guest?.accounts?.filter(u=>u.status==="pending").length || 0;
+  const accountBadge = document.getElementById("accounts-badge");
+  accountBadge.textContent = pendingAccounts;
+  accountBadge.classList.toggle("hidden", !pendingAccounts);
   if (["guests","accounts","settings"].includes(activePage)) renderGuests(snap.guest);
   else {
     const badge = document.getElementById("guest-badge");

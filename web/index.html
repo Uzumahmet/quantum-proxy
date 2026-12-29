@@ -81,7 +81,7 @@
             <span>Cihazlar</span>
             <span id="nav-badge-devices" class="nav-count hidden">0</span>
           </button>
-          <button type="button" class="nav-item" role="tab" aria-selected="false" data-page="accounts"><svg class="ico"><use href="#i-devices"></use></svg><span>Kullanıcı Yönetimi</span></button>
+          <button type="button" class="nav-item" role="tab" aria-selected="false" data-page="accounts"><svg class="ico"><use href="#i-devices"></use></svg><span>Kullanıcı Yönetimi</span><span id="accounts-badge" class="nav-count hidden">0</span></button>
           <button class="nav-item" data-page="guests" role="tab" aria-selected="false" type="button">
             <svg class="ico"><use href="#i-lock"></use></svg><span>Proxy</span>
             <span id="guest-badge" class="nav-count hidden">0</span>
@@ -244,11 +244,11 @@
               </form>
               <output id="guest-code" aria-live="polite"></output></div>
               <div class="dash-head"><b id="account-mode"></b><button class="btn btn-glass" data-jump="accounts">Kullanıcı Yönetimi</button></div>
-              <p>Telefonda “Ağda oturum aç” bildirimine dokunun veya QR kodu okutun.</p>
+              <p>Windows veya Android’de oturum açma bildirimini seçin. Bildirim gelmezse bağlı cihazın tarayıcısında <strong id="guest-gateway">yerel ağ geçidi</strong> adresini açın.</p>
               <div class="guest-line"><img id="guest-qr" alt="Portal giriş adresi" width="130" height="130" hidden>
               <b id="guest-url"></b><span id="portal-validity"></span><button class="btn btn-glass" data-setting="sec-tls">HTTPS ve sertifika</button></div>
               <details><summary>Bağlantı tanılaması</summary><div id="guest-detection" class="filter-line" role="status"></div>
-              <p>Android bağlantı denetimini Wi-Fi ağına katılırken yapar. Portalı açtıktan sonra telefonda ağı yeniden bağlayın. Manuel proxy gerekmez.</p></details>
+                <p>Proxy’yi başlattıktan sonra cihazı Wi-Fi ağına yeniden bağlayın. Onaylı cihazlar otomatik bağlanır. Hesaba bağlı cihazları yönetmek için giriş sayfasında Cihazlarım’ı seçin.</p></details>
             </article>
             <article class="traffic-panel">
               <div class="dash-head"><b>Tek kullanımlık erişim istekleri</b><label><input type="checkbox" id="guest-remember" checked> Cihazı hatırla</label></div>
@@ -359,6 +359,7 @@
           <div id="page-accounts" class="page dashboard" role="tabpanel"><h2 class="page-title">Kullanıcı Yönetimi</h2><article class="traffic-panel">
               <div class="dash-head"><b>Hesaplar</b><button class="btn btn-glass" data-jump="guests">Proxy</button></div>
               <p>Her hesap iki cihazla başlar. Onaydan önce sınırı değiştirebilirsiniz. E-posta adresleri kullanıcı beyanıdır.</p>
+              <details id="account-events" hidden open><summary>Son hesap işlemleri</summary><div aria-live="polite"></div></details>
               <output id="new-password"></output><div id="accounts-body"></div>
             </article>
             <article class="traffic-panel">

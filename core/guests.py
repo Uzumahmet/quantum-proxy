@@ -42,6 +42,15 @@ class Guests:
             return False
         return self.lookup(ip)[1]
 
+    def wait_reason(self, ip, mac):
+        if self.engine._vpn_blocked:
+            return "VPN Kill Switch bağlantıyı bekliyor"
+        if ip in self.engine.access.get_blocked_ips():
+            return "Cihaz engellendi"
+        if self.engine.controls.check_pause_state(ip,mac)["paused"]:
+            return "Erişim duraklatıldı"
+        return "Windows ağ izni bekleniyor"
+
     def sync(self, first=False):
         self.book.accounts.flush()
         clients = neighbors(self.index)
@@ -88,6 +97,7 @@ class Guests:
                 self.portal = Portal(ip, self.book, self.lookup,
                                      lambda: self.notify("Erişim Portalı’nda yeni bir onay isteği var."))
                 self.portal.blocked = lambda name, ip: self.engine.check_target_block(name, ip)[0]
+                self.portal.wait_reason = self.wait_reason
                 self.portal.start()
                 self.ready = True
                 threading.Thread(target=self.watch, args=(self.event,), daemon=True).start()
@@ -151,6 +161,21 @@ class Guests:
     def snapshot(self):
         result = self.book.snapshot(self.clients)
         portal, applied = self.portal, self.applied
+        result["events"] = portal.events if self.ready and portal else []
+        for user in result["accounts"]:
+            for device in user["devices"]:
+                ip = device["ip"]
+                mac = self.clients.get(ip)
+                if not mac or self.book.key(mac) != device["id"] or user["status"] != "active":
+                    continue
+                if not self.book.allowed(mac):
+                    device["access"] = "Erişim saati dışında"
+                elif applied.get(ip) == mac:
+                    device["access"] = "Ağ izni verildi"
+                    if portal and mac in portal.dns_status:
+                        device["access"] += " · "+portal.dns_status[mac]
+                else:
+                    device["access"] = self.wait_reason(ip, mac)
         for row in result["rows"]:
             row["active"] = row["ip"] in applied and row["kind"] != "pending"
         return dict(result, active=self.ready, detected=len(self.clients),

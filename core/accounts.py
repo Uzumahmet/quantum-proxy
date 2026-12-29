@@ -81,8 +81,10 @@ class Accounts:
                     raise ValueError("Kullanıcı adını ve e-postayı kontrol edin.")
                 if data.get("accept")!=VERSION or pwd!=data.get("repeat"):
                     raise ValueError("Şifre tekrarı ve sözleşme onayı gerekli.")
-                if user or any(u["email"]==mail or device in u["devices"] for u in users.values()):
-                    raise ValueError("Kayıt oluşturulamadı. Mevcut hesabınızla giriş yapmayı deneyin.")
+                if any(device in u["devices"] for u in users.values()):
+                    raise ValueError("Bu cihaz bir hesaba bağlı. Yeni hesap için yöneticiden cihazı ayırmasını isteyin.")
+                if user or any(u["email"]==mail for u in users.values()):
+                    raise ValueError("Kullanıcı adı veya e-posta kullanımda. Farklı bilgilerle kaydolun ya da oturum açın.")
                 salt = secrets.token_hex(16)
                 users[secrets.token_hex(12)] = dict(name=name,email=mail,salt=salt,digest=self.digest(pwd,salt),
                     status="pending",devices={device:int(time.time())},limit=2,terms=VERSION,accepted=int(time.time()))
@@ -102,6 +104,28 @@ class Accounts:
             self.commit(users,self.config)
             self.failures.pop(device,None)
             return result
+
+    def own_devices(self, device, password, target=None):
+        """Resolve the owner server-side. Require a fresh password for every change."""
+        with self.lock:
+            self.attempt(device)
+            owner = next(((uid,u) for uid,u in self.users.items() if device in u["devices"]), None)
+            if not owner or self.status(device) != "active":
+                raise ValueError("Önce onaylı hesabınızla oturum açın.")
+            uid, user = owner
+            if not 12 <= len(password) <= 128 or not secrets.compare_digest(
+                    self.digest(password,user["salt"]),user["digest"]):
+                raise ValueError("Portal şifrenizi kontrol edin.")
+            if target is not None:
+                # Bind the selection to this account and the displayed login time.
+                matches = [key for key, stamp in user["devices"].items()
+                           if key != device and target == f"{key[:16]}-{stamp}"]
+                if len(matches) != 1:
+                    raise ValueError("Cihaz listesi değişti. Listeyi yeniden açın.")
+                self.manage("revoke",uid,matches[0])
+                user = self.users[uid]
+            self.failures.pop(device,None)
+            return user["limit"], [(key[:16],stamp,key == device) for key,stamp in user["devices"].items()]
 
     def manage(self, action, uid, value=None):
         with self.lock:
